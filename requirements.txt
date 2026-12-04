@@ -1,13 +1,13 @@
 # Runtime dependencies for the Asterwise MCP server (installed by the Dockerfile).
 #
-# Pinned exactly. fastmcp 3.4.7 / mcp 1.29.1 is what production runs and what
+# Pinned exactly. fastmcp 3.4.10 / mcp 1.30.0 is what production runs and what
 # the test suite passes against in a clean python:3.12-slim container.
 # An unpinned build on 2026-09-03 resolved fastmcp 4.0.2 / mcp 2.1.1, where
 # mcp.shared.exceptions.McpError was renamed and the server failed at import.
 #
 # Bump deliberately: change the pin, rebuild the image, run the tests, deploy.
 # Test tooling lives in requirements-dev.txt.
-fastmcp==3.4.7
+fastmcp==3.4.10
 mcp[cli]==1.30.0
 uvicorn==0.54.0
 httpx==0.28.1
