@@ -568,7 +568,7 @@ mcp = FastMCP(
   You are connected to the Asterwise Astrology and Divination API — the most
   comprehensive structured astrology MCP available.
 
-  This server exposes 118 tools. All tools require an API key
+  This server exposes 119 tools. All tools require an API key
   obtained from asterwise.com.
 
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -613,6 +613,7 @@ mcp = FastMCP(
   asterwise_get_kp_ruling_planets — KP ruling planets now or at a given local date and time
   asterwise_get_lal_kitab_chart — Lal Kitab chart and Rin analysis
   asterwise_get_lal_kitab_remedies — Lal Kitab totkas
+  asterwise_get_lal_kitab_annual_chart — Lal Kitab annual chart (varshphal) for a year of life
   asterwise_get_prashna_chart — Prashna (horary) chart
   asterwise_check_sade_sati — Saturn Sade Sati phases and intensity
   asterwise_get_compatibility — Ashtakoota Guna Milan matchmaking
