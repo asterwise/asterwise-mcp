@@ -411,6 +411,39 @@ def register(mcp: FastMCP) -> None:
                 _lk_remedies_md,
             )
     @mcp.tool(
+        name="asterwise_get_lal_kitab_annual_chart",
+        title="Lal Kitab Annual Chart",
+        description=compact_description("asterwise_get_lal_kitab_annual_chart", "Casts the Lal Kitab annual chart (varshphal) for one year of life, from the 1952 Lal Kitab table.\n\nSECTION: WHAT THIS TOOL COVERS\nFor year of life age: each planet's natal_house and annual_house, its month (masa or month_from_birthday) and four_month_parts; effect_month (the Sun's annual house); deceit_planets and house_10_returning; the 35-year cycle planet with sub_periods.\n\nSECTION: WORKFLOW\nBEFORE: RECOMMENDED - asterwise_get_lal_kitab_chart.\nAFTER: asterwise_get_lal_kitab_remedies.\n\nSECTION: INPUT CONTRACT\nBirthData plus age (int 1-120, year of life: 43 full years = year 44; not a calendar year). Tropical ayanamsa is refused.\n\nSECTION: OUTPUT CONTRACT\ndata.age, data.planets{} { natal_house, annual_house, masa or month_from_birthday, four_month_parts[] }, data.houses{}, data.effect_month, data.deceit_planets[], data.house_10_returning[], data.cycle { planet, sub_periods[], round }.\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS: BirthData errors, tropical ayanamsa, age outside 1-120. INTERNAL_ERROR: upstream failure.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_varshaphal - Tajika solar return for a calendar year."),
+
+        annotations=mcp_types.ToolAnnotations(
+            readOnlyHint=True,
+            destructiveHint=False,
+            idempotentHint=True,
+            openWorldHint=False,
+        ),
+    )
+    async def asterwise_get_lal_kitab_annual_chart(
+        ctx: Context,
+        birth: BirthData,
+        age: int,
+        response_format: ResponseFormat = ResponseFormat.MARKDOWN
+    ) -> str:
+        """Lal Kitab annual chart."""
+        async with tool_guard("asterwise_get_lal_kitab_annual_chart"):
+            _lk_reject_tropical(birth)
+            if not 1 <= age <= 120:
+                invalid_params("age is the year of life, 1-120 (43 full years = year 44).")
+            api_key = await require_api_key(ctx)
+            data = await get_client().post(
+                "/v1/astro/lal-kitab/annual-chart", api_key, {**birth.to_api_dict(), "age": age},
+                timeout=20.0,
+            )
+            return format_tool_result(
+                data,
+                response_format,
+                lambda d: structured_markdown(f"Lal Kitab annual chart (year {age})", d),
+            )
+    @mcp.tool(
         name="asterwise_get_kp_chart",
         title="KP Chart",
         description=compact_description("asterwise_get_kp_chart", "Builds a KP natal chart with sub-lords on grahas and twelve cusps from BirthData using the KP ayanamsa in the response.\n\nSECTION: WHAT THIS TOOL COVERS\nKrishnamurti Paddhati charting: lagna row, planet rows with nakshatra_index and sub_lord, house_cusps with matching lords. BirthData.ayanamsa is ignored: the server always uses the KP (Krishnamurti) ayanamsa. house is the KP cusp-to-cusp house (sidereal Placidus cusps; a planet exactly on a cusp starts that house); rasi_house is the whole-sign house. Charts inside the polar circles (no Placidus cusps) are refused with a validation error. Accurate birth time matters; midnight placeholder yields unreliable sub-lords for event timing. Not radix (asterwise_get_natal_chart) nor prashna (asterwise_get_prashna_chart).\n\nSECTION: WORKFLOW\nBEFORE: RECOMMENDED — cross-check birth record before trusting sub-lords.\nAFTER: asterwise_get_kp_significators — house-level significator chains.\n\nSECTION: INPUT CONTRACT\nayanamsa is accepted but ignored (always KP). Birth time is required: this tool has no sunrise fallback. If the user doesn't know it, say so rather than guessing; never pass time='00:00' for unknown.\n\nSECTION: OUTPUT CONTRACT\ndata.ayanamsa (string — 'kp')\ndata.house_basis (string — 'placidus_cusp_to_cusp')\ndata.lagna:\n  rashi (string)\n  rashi_index (int)\n  longitude (float)\n  nakshatra_lord (string)\n  sub_lord (string)\ndata.planets{} — Sun..Ketu:\n  longitude (float)\n  rashi_index (int)\n  rashi (string)\n  degree (float)\n  is_retrograde (bool)\n  house (int — KP cusp-to-cusp house)\n  rasi_house (int — whole-sign house from the lagna sign)\n  nakshatra_index (int — 0–26)\n  nakshatra_lord (string)\n  sub_lord (string)\ndata.house_cusps{} — keys '1'..'12':\n  longitude (float)\n  rashi_index (int)\n  rashi (string)\n  nakshatra_lord (string)\n  sub_lord (string)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. Both modes return identical underlying data — no fields are added, removed, or filtered by either mode.\n\nSECTION: COMPUTE CLASS\nMEDIUM_COMPUTE\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  None — BirthData Pydantic only.\n\nINVALID_PARAMS (upstream):\n  — Birth inside the polar circles, where Placidus cusps do not exist → 422 validation_error, surfaces as MCP INTERNAL_ERROR with the API message.\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — Sub-lord chains degrade when true birth time unknown.\n  — Inside the polar circles (beyond ~66.5°) Placidus cusps do not exist and the API returns 422 validation_error with details[].issue = no_quadrant_houses_at_this_latitude and input_format_ok = true. This is not an input error: tell the user KP cannot be cast for that place and time; do not ask them to correct their details.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_natal_chart — classical bundle without KP sub-lords.\nasterwise_get_kp_ruling_planets — rulers at the moment of judgment (now or a given time), not natal cusps."),
