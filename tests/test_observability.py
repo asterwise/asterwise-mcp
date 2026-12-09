@@ -390,3 +390,23 @@ def test_crash_after_handling_an_input_error_is_reported(live_sentry):
         observability.capture_tool_failure("asterwise_get_dasha", exc, failure="crash")
     sentry_sdk.flush()
     assert len(live_sentry.events) == 1
+
+
+def test_client_hangup_on_the_sse_stream_is_not_reported(live_sentry):
+    import anyio
+
+    try:
+        raise anyio.ClosedResourceError
+    except anyio.ClosedResourceError:
+        logging.getLogger("mcp.server.streamable_http").exception("Error in standalone SSE writer")
+    sentry_sdk.flush()
+    assert live_sentry.events == []
+
+
+def test_other_errors_from_the_sdk_stream_logger_are_still_reported(live_sentry):
+    try:
+        raise RuntimeError("bug in the transport")
+    except RuntimeError:
+        logging.getLogger("mcp.server.streamable_http").exception("Error in standalone SSE writer")
+    sentry_sdk.flush()
+    assert len(live_sentry.events) == 1

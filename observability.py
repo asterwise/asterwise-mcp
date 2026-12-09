@@ -177,10 +177,27 @@ def _exc_from_hint(hint: Any) -> BaseException | None:
     return None
 
 
+# The MCP SDK logs "Error in standalone SSE writer" with a traceback whenever a
+# client hangs up its GET stream (Codex does it on every reconnect): the
+# stream's memory channel is closed under the writer. Nothing failed, and
+# Sentry kept the issue (ASTERWISE-API-39) open with a new event each week.
+_SDK_STREAM_LOGGER = "mcp.server.streamable_http"
+
+
+def _is_client_hangup(event: dict[str, Any], chain: list[BaseException]) -> bool:
+    from anyio import BrokenResourceError, ClosedResourceError
+
+    return event.get("logger") == _SDK_STREAM_LOGGER and any(
+        isinstance(exc, (ClosedResourceError, BrokenResourceError)) for exc in chain
+    )
+
+
 def _is_noise(event: dict[str, Any], hint: Any) -> bool:
     if (event.get("tags") or {}).get(REPORTER_TAG) == _TOOL_GUARD:
         return False
     chain = _exception_chain(_exc_from_hint(hint))
+    if _is_client_hangup(event, chain):
+        return True
     return any(
         getattr(exc, _REPORTED_ATTR, False) or is_client_input_error(exc) for exc in chain
     )
