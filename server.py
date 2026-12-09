@@ -568,7 +568,7 @@ mcp = FastMCP(
   You are connected to the Asterwise Astrology and Divination API — the most
   comprehensive structured astrology MCP available.
 
-  This server exposes 119 tools. All tools require an API key
+  This server exposes 120 tools. All tools require an API key
   obtained from asterwise.com.
 
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -691,6 +691,7 @@ mcp = FastMCP(
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   asterwise_get_dream_symbols — 500 dream symbols with dual Jungian + Vedic dream interpretation
   asterwise_get_dream_symbol — single dream symbol lookup with context variants and traditions_agree flag
+  asterwise_interpret_dream — finds the symbols a dream text names (English, word matching, no generated reading)
 
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   DOMAIN 4 — TAROT (Rider-Waite-Smith, 78 cards)
