@@ -25,6 +25,13 @@ from runtime import (
 DreamCategory = Literal[
     "animals", "nature", "people", "places", "objects", "actions", "body", "abstract"
 ]
+DreamArchetype = Literal[
+    "self", "shadow", "anima", "animus", "persona", "great_mother", "wise_old_man", "trickster", "hero"
+]
+DreamTone = Literal[
+    "anxiety", "transformation", "auspicious", "warning", "grief",
+    "power", "healing", "clarity", "confusion", "neutral",
+]
 
 
 def register(mcp: FastMCP) -> None:
@@ -32,7 +39,7 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(
         name="asterwise_get_dream_symbols",
         title="Dream Symbols",
-        description=compact_description("asterwise_get_dream_symbols", "Returns dream symbols from the database with dual-tradition interpretation: Jungian/Western psychological analysis and traditional Vedic dream-symbol meaning. 500 symbols across 8 categories. Optionally filter by category.\n\nSECTION: WHAT THIS TOOL COVERS\nEach symbol includes: Jungian meaning and archetype (Shadow, Self, Anima, Animus, Great Mother, Wise Old Man, Hero, Trickster, Persona), Vedic dream meaning with Shubha/Ashubha (auspicious/inauspicious) classification, vedic_source tradition label per entry, traditions_agree field flagging where East and West conflict, emotional tone, 2-3 context variants, and related symbol slugs. The traditions_agree='conflict' entries are significant — e.g. Owl (West=wisdom; Vedic=inauspicious death omen), Wedding (West=union; Vedic=inauspicious, medical-astrological tradition warns illness), Gold (West=the Self; Vedic=financial loss warning in medical-astrological tradition). Valid categories: animals, nature, people, places, objects, actions, body, abstract.\n\nSECTION: WORKFLOW\nBEFORE: None — standalone.\nAFTER: asterwise_get_dream_symbol — get full detail for a specific symbol.\n\nSECTION: INPUT CONTRACT\ncategory (optional): One of animals, nature, people, places, objects, actions, body, abstract. Omit for all 500 symbols.\n\nSECTION: OUTPUT CONTRACT\ndata.total (int)\ndata.category_filter (string or null)\ndata.symbols[] — each:\n  slug (string)\n  name (string)\n  category (string)\n  jungian_meaning (string)\n  jungian_archetype (string)\n  vedic_meaning (string)\n  vedic_auspicious (bool or null — null = mixed/context-dependent)\n  vedic_source (string)\n  traditions_agree (string — 'agree'|'conflict'|'partial')\n  emotional_tone (string)\n  themes[] (string array — for AI synthesis)\n  context_variants[] — { context (string), meaning (string) }\n  related_symbols[] (4 slugs: curated links first, then the most similar symbols by category, themes and meaning; reciprocal; every slug exists)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json — symbol array. response_format=markdown — formatted catalogue. Both return identical data.\n\nSECTION: COMPUTE CLASS\nFAST_LOOKUP — static database.\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (upstream): Invalid category → 422.\nINTERNAL_ERROR: Any upstream API failure → MCP INTERNAL_ERROR\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_dream_symbol — single symbol detail by name.\nasterwise_interpret_dream — finds the symbols a dream text names."),
+        description=compact_description("asterwise_get_dream_symbols", "Searches and lists the dream symbol database, with every reading of each symbol. Each symbol has the classic Western dream-book reading with its situations, a Jungian reading and archetype, and the classical Indian dream texts' reading where those texts name the image.\n\nSECTION: WHAT THIS TOOL COVERS\nFilter by category, Jungian archetype, emotional tone or first letter; search names and aliases with q (best match first). Without limit every match is returned, and the whole database is thousands of symbols: use q, a filter or limit, and page with offset and next_offset. traditions_agree compares the Western dream-book reading with the Indian texts: Death is 'conflict' (the Indian texts read it as auspicious), Crow is 'agree' (inauspicious), Snake is 'partial'; most symbols are 'not_comparable' because the Indian texts do not name them (vedic_in_texts=false).\n\nSECTION: WORKFLOW\nBEFORE: None — standalone.\nAFTER: asterwise_get_dream_symbol — full detail for one symbol.\n\nSECTION: INPUT CONTRACT\ncategory, archetype, tone (optional): Filters; the schema lists the values.\nq (optional string): Search names and aliases; best match first.\nletter (optional): First letter of the name.\nlimit, offset (optional): Page size (1-500) and start. Without limit every match is returned, thousands with no filter.\n\nSECTION: OUTPUT CONTRACT\ndata.total (int — symbols in this answer)\ndata.matched (int — symbols matching the filters and q, across all pages)\ndata.offset (int — only when paging)\ndata.next_offset (int — offset for the next page; absent on the last page)\ndata.category_filter (string — only when category is given)\ndata.query (string — only when q is given)\ndata.symbols[] — sorted by name, or best match first with q; each:\n  slug (string — fixed id, never renamed or reused)\n  name (string)\n  aliases[] (string array — other words for the image, lower case, English)\n  category (string)\n  traditional_meaning (string — classic Western dream-book reading; absent for symbols that tradition does not cover)\n  jungian_meaning (string)\n  jungian_archetype (string)\n  jungian_archetype_id (string — fixed id of jungian_archetype)\n  vedic_meaning (string — the Indian texts' reading, or a statement that they do not name the image)\n  vedic_in_texts (bool — true when the dream chapters of the Agni, Matsya and Brahmavaivarta Puranas or the Charaka and Sushruta Samhitas name the image)\n  vedic_auspicious (bool or null — null when the texts give both readings or do not name the image)\n  traditions_agree (string — 'agree'|'conflict'|'partial'|'not_comparable')\n  emotional_tone (string)\n  themes[] (string array)\n  context_variants[] — { context (string), meaning (string) }, most common first\n  related_symbols[] (4 slugs: hand-picked links first, then the most similar symbols by category, themes and meaning; reciprocal; every slug exists)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json — symbol array. response_format=markdown — formatted catalogue. Both return identical data.\n\nSECTION: COMPUTE CLASS\nFAST_LOOKUP — static database.\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local): category, archetype or tone outside its list, letter not a single letter, limit outside 1-500, or a negative offset.\nINVALID_PARAMS (upstream): Invalid parameters → 422.\nINTERNAL_ERROR: Any upstream API failure → MCP INTERNAL_ERROR\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_dream_symbol — single symbol detail by name.\nasterwise_interpret_dream — finds the symbols a dream text names."),
         annotations=mcp_types.ToolAnnotations(
             readOnlyHint=True,
             destructiveHint=False,
@@ -45,15 +52,51 @@ def register(mcp: FastMCP) -> None:
         response_format: ResponseFormat = ResponseFormat.MARKDOWN,
         category: Annotated[
             DreamCategory | None,
-            Field(description="One of the 8 categories; omit for all 500 symbols."),
+            Field(description="One of the 8 categories; omit for every category."),
         ] = None,
+        q: Annotated[
+            str | None,
+            Field(
+                min_length=1,
+                max_length=100,
+                description="Search names and aliases, any case, singular or plural; themes match too.",
+            ),
+        ] = None,
+        archetype: Annotated[
+            DreamArchetype | None,
+            Field(description="Only symbols with this Jungian archetype id."),
+        ] = None,
+        tone: Annotated[
+            DreamTone | None,
+            Field(description="Only symbols with this emotional tone."),
+        ] = None,
+        letter: Annotated[
+            str | None,
+            Field(
+                min_length=1,
+                max_length=1,
+                pattern="^[A-Za-z]$",
+                description="Only symbols whose name starts with this letter.",
+            ),
+        ] = None,
+        limit: Annotated[
+            int | None,
+            Field(ge=1, le=500, description="Most symbols in this answer (1-500). Omit for every match."),
+        ] = None,
+        offset: Annotated[
+            int,
+            Field(ge=0, description="Skip this many matches, for paging with limit."),
+        ] = 0,
     ) -> str:
-        """Get dream symbol database."""
+        """Search and list the dream symbol database."""
         async with tool_guard("asterwise_get_dream_symbols"):
             api_key = await require_api_key(ctx)
-            params: dict[str, Any] | None = None
-            if category:
-                params = {"category": category}
+            filters: dict[str, Any] = {
+                "category": category, "q": q, "archetype": archetype,
+                "tone": tone, "letter": letter, "limit": limit,
+                "offset": offset or None,
+            }
+            params = {k: v for k, v in filters.items() if v is not None} or None
             data = await get_client().get(
                 "/v1/dreams/symbols", api_key, params, timeout=30.0
             )
@@ -62,10 +105,11 @@ def register(mcp: FastMCP) -> None:
                 response_format,
                 lambda d: structured_markdown("Dream Symbols", d),
             )
+
     @mcp.tool(
         name="asterwise_get_dream_symbol",
         title="Dream Symbol",
-        description=compact_description("asterwise_get_dream_symbol", "Lookup a specific dream symbol by slug or name (case-insensitive). Returns full dual-tradition interpretation including Jungian archetype, Vedic dream meaning with auspiciousness, context variants, and related symbols.\n\nSECTION: WHAT THIS TOOL COVERS\nSingle symbol lookup with complete detail. Use for dream journaling apps, AI-powered dream interpretation (the themes[] field is designed for synthesis), and cross-tradition comparison. Notable tradition conflicts: Snake (Western=transformation; Vedic=partial — white snake=auspicious, black chasing=inauspicious). Elephant=auspicious both traditions (Ganesha). Crow=inauspicious both traditions (Yama's messenger). Wedding=conflict (West=union; Vedic=inauspicious).\n\nSECTION: WORKFLOW\nBEFORE: None — standalone.\nAFTER: None.\n\nSECTION: INPUT CONTRACT\nname: Symbol slug or display name. Examples: 'snake', 'eagle', 'childhood-home', 'lotus', 'black-dog'\n\nSECTION: OUTPUT CONTRACT\nSame shape as each symbol in asterwise_get_dream_symbols — full single symbol object.\n\nSECTION: RESPONSE FORMAT\nresponse_format=json — single symbol object. response_format=markdown — formatted interpretation card. Both return identical data.\n\nSECTION: COMPUTE CLASS\nFAST_LOOKUP\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (upstream): Unknown symbol → 404, surfaces as MCP INTERNAL_ERROR.\nINTERNAL_ERROR: Any upstream API failure → MCP INTERNAL_ERROR\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_dream_symbols — full database listing with optional category filter.\nasterwise_interpret_dream — finds the symbols a dream text names."),
+        description=compact_description("asterwise_get_dream_symbol", "Looks up one dream symbol by slug, name or alias, in any case, singular or plural. Returns the classic Western dream-book reading with its situations, the Jungian reading and archetype, the classical Indian dream texts' reading where they name the image, and related symbols.\n\nSECTION: WHAT THIS TOOL COVERS\nSingle symbol with complete detail. traditions_agree compares the Western dream-book reading with the Indian texts: Death is 'conflict' (the Indian texts read it as auspicious), Crow is 'agree' (inauspicious), Snake is 'partial'; most symbols are 'not_comparable' because the Indian texts do not name them (vedic_in_texts=false).\n\nSECTION: WORKFLOW\nBEFORE: None — standalone.\nAFTER: None.\n\nSECTION: INPUT CONTRACT\nname: Symbol slug, name or alias. Examples: 'snake', 'Snakes', 'cobra', 'teeth falling out', 'childhood-home'\n\nSECTION: OUTPUT CONTRACT\nSame shape as each symbol in asterwise_get_dream_symbols — full single symbol object.\n\nSECTION: RESPONSE FORMAT\nresponse_format=json — single symbol object. response_format=markdown — formatted interpretation card. Both return identical data.\n\nSECTION: COMPUTE CLASS\nFAST_LOOKUP\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (upstream): Unknown symbol → 404; the message names the nearest symbols.\nINTERNAL_ERROR: Any upstream API failure → MCP INTERNAL_ERROR\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_dream_symbols — search and list the database with filters.\nasterwise_interpret_dream — finds the symbols a dream text names."),
         annotations=mcp_types.ToolAnnotations(
             readOnlyHint=True,
             destructiveHint=False,
@@ -91,6 +135,7 @@ def register(mcp: FastMCP) -> None:
                 response_format,
                 lambda d: structured_markdown(f"Dream Symbol: {name}", d),
             )
+
     @mcp.tool(
         name="asterwise_interpret_dream",
         title="Find Symbols in a Dream",

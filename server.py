@@ -689,8 +689,8 @@ mcp = FastMCP(
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   DREAMS
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  asterwise_get_dream_symbols — 500 dream symbols with dual Jungian + Vedic dream interpretation
-  asterwise_get_dream_symbol — single dream symbol lookup with context variants and traditions_agree flag
+  asterwise_get_dream_symbols — search and list dream symbols: Western dream-book, Jungian and Indian dream-text readings
+  asterwise_get_dream_symbol — one dream symbol by slug, name or alias, with its situations and traditions_agree
   asterwise_interpret_dream — finds the symbols a dream text names (English, word matching, no generated reading)
 
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

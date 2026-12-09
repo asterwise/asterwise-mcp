@@ -157,8 +157,8 @@ TOOL_PARAM_DESCRIPTIONS: dict[tuple[str, str], str] = {
         "'Cat's Eye Chrysoberyl'."
     ),
     ("asterwise_get_dream_symbol", "name"): (
-        "Dream symbol slug or display name, e.g. 'snake', 'eagle', "
-        "'childhood-home', 'lotus'."
+        "Dream symbol slug, name or alias, any case, singular or plural, "
+        "e.g. 'snake', 'Snakes', 'cobra', 'teeth falling out'."
     ),
     ("asterwise_get_crystal_by_planet", "planet"): (
         "Planet to find crystals for, e.g. 'Venus' or 'Saturn'."
@@ -170,7 +170,7 @@ TOOL_PARAM_DESCRIPTIONS: dict[tuple[str, str], str] = {
         "Angel number sequence as seen, e.g. '111' or '1234'."
     ),
     ("asterwise_get_dream_symbols", "category"): (
-        "Symbol category: animals, nature, people, places, objects, actions, body or abstract. Omit for all 500 symbols."
+        "Symbol category: animals, nature, people, places, objects, actions, body or abstract. Omit for every category."
     ),
     ("asterwise_get_horoscope", "period"): (
         "Horoscope period: daily, weekly, monthly or yearly."
