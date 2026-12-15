@@ -19,7 +19,7 @@ from auth import ISSUER, TOKEN_TTL, _fernet_from_secret, _hash_key, create_token
 def _oauth_rate_off(monkeypatch: pytest.MonkeyPatch) -> None:
     import server as srv
 
-    monkeypatch.setattr(srv, "_oauth_rate_allow", lambda _ip: True)
+    monkeypatch.setattr(srv, "_oauth_rate_allow", lambda *_a, **_k: True)
 
 
 @pytest.mark.asyncio

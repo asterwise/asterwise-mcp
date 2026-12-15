@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import hmac
 import json
 import logging
@@ -442,28 +443,73 @@ class APIKeyASGIWrapper:
             set_request_client_ip(None)
 
 
-# OAuth token endpoint: max 10 requests per minute per IP (in-memory)
+# OAuth sign-in limits (in-memory, per process).
+# Hosted clients (Claude.ai, ChatGPT) send every user's sign-in and token
+# renewal from a few shared addresses, so a per-address limit alone would make
+# all their users share one small budget. Each sign-in is counted on its own
+# key (the auth code, refresh token or client id, hashed); the address keeps
+# only a high overall cap against floods. Registration names no user, so it
+# counts toward the address cap only; asterwise-api limits registrations
+# per address itself.
 _oauth_attempts: dict[str, list[float]] = {}
-_OAUTH_MAX = 10
+_OAUTH_PER_GRANT_MAX = 10
+_OAUTH_PER_ADDRESS_MAX = 300
 _OAUTH_WINDOW_SEC = 60.0
+_OAUTH_TRACKED_KEYS_MAX = 50_000
+_OAUTH_LIMIT_FIELDS = {
+    "authorization_code": "code",
+    "refresh_token": "refresh_token",
+    "client_credentials": "client_id",
+}
 
 
-_OAUTH_TRACKED_IPS_MAX = 10_000
+def _oauth_grant_key(body: Any) -> str | None:
+    """A hashed key for the one sign-in a token request is about, if any."""
+    if not isinstance(body, dict):
+        return None
+    grant_type = str(body.get("grant_type") or "")
+    field = _OAUTH_LIMIT_FIELDS.get(grant_type)
+    value = str(body.get(field) or "").strip() if field else ""
+    if not value:
+        return None
+    digest = hashlib.sha256(f"{grant_type}:{value}".encode()).hexdigest()
+    return digest[:32]
 
 
-def _oauth_rate_allow(client_ip: str) -> bool:
+def _oauth_recent(key: str, now: float) -> list[float]:
+    times = _oauth_attempts.setdefault(key, [])
+    times[:] = [t for t in times if now - t < _OAUTH_WINDOW_SEC]
+    return times
+
+
+def _oauth_rate_allow(client_ip: str, grant_key: str | None = None) -> bool:
     now = time.time()
     # Drop buckets that have fully aged out so the dict cannot grow without bound.
-    if len(_oauth_attempts) > _OAUTH_TRACKED_IPS_MAX:
-        stale = [ip for ip, ts in _oauth_attempts.items() if not ts or now - ts[-1] >= _OAUTH_WINDOW_SEC]
-        for ip in stale:
-            _oauth_attempts.pop(ip, None)
-    times = _oauth_attempts.setdefault(client_ip, [])
-    times[:] = [t for t in times if now - t < _OAUTH_WINDOW_SEC]
-    if len(times) >= _OAUTH_MAX:
+    if len(_oauth_attempts) > _OAUTH_TRACKED_KEYS_MAX:
+        stale = [k for k, ts in _oauth_attempts.items() if not ts or now - ts[-1] >= _OAUTH_WINDOW_SEC]
+        for k in stale:
+            _oauth_attempts.pop(k, None)
+    by_address = _oauth_recent(f"ip:{client_ip}", now)
+    by_grant = _oauth_recent(f"grant:{grant_key}", now) if grant_key else None
+    if len(by_address) >= _OAUTH_PER_ADDRESS_MAX:
         return False
-    times.append(now)
+    if by_grant is not None and len(by_grant) >= _OAUTH_PER_GRANT_MAX:
+        return False
+    by_address.append(now)
+    if by_grant is not None:
+        by_grant.append(now)
     return True
+
+
+def _oauth_too_many() -> JSONResponse:
+    return JSONResponse(
+        {
+            "error": "too_many_requests",
+            "error_description": "Too many sign-in requests. Try again in a minute.",
+        },
+        status_code=429,
+        headers={"Retry-After": "60"},
+    )
 
 
 def _api_base() -> str:
@@ -954,13 +1000,7 @@ async def oauth_dynamic_client_register(request: Request) -> Response:
     """RFC 7591-style dynamic client registration (proxied to asterwise-api)."""
     client_ip = visitor_ip(request.client.host if request.client else None, request.headers) or "unknown"
     if not _oauth_rate_allow(client_ip):
-        return JSONResponse(
-            {
-                "error": "too_many_requests",
-                "error_description": "Rate limit: max 10 token requests per minute per IP.",
-            },
-            status_code=429,
-        )
+        return _oauth_too_many()
 
     try:
         body = await _parse_request_body(request)
@@ -1166,17 +1206,11 @@ async def oauth_revoke(request: Request) -> Response:
 async def oauth_token(request: Request) -> Response:
     """OAuth token: client_credentials (local JWT) or proxy auth_code / refresh to API."""
     client_ip = visitor_ip(request.client.host if request.client else None, request.headers) or "unknown"
-    if not _oauth_rate_allow(client_ip):
-        return JSONResponse(
-            {
-                "error": "too_many_requests",
-                "error_description": "Rate limit: max 10 token requests per minute per IP.",
-            },
-            status_code=429,
-        )
-
     try:
         body = await _parse_request_body(request)
+
+        if not _oauth_rate_allow(client_ip, _oauth_grant_key(body)):
+            return _oauth_too_many()
 
         if body is _JSON_BODY_PARSE_FAILED:
             return JSONResponse(
