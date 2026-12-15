@@ -262,7 +262,7 @@ async def test_protected_resource_metadata_returns_200() -> None:
         r = await ac.get("/.well-known/oauth-protected-resource")
     assert r.status_code == 200
     body = r.json()
-    assert body["resource"] == "https://mcp.asterwise.com"
+    assert body["resource"] == "https://mcp.asterwise.com/mcp"
     assert body["authorization_servers"] == ["https://mcp.asterwise.com"]
 
 

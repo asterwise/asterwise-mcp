@@ -877,7 +877,7 @@ async def oauth_protected_resource_metadata(request: Request) -> Response:
     _ = request
     return JSONResponse(
         {
-            "resource": "https://mcp.asterwise.com",
+            "resource": "https://mcp.asterwise.com/mcp",
             "authorization_servers": ["https://mcp.asterwise.com"],
             "scopes_supported": ["asterwise:read"],
             "bearer_methods_supported": ["header"],
