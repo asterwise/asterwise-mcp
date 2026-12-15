@@ -36,7 +36,7 @@ def test_is_cloudflare(address, inside):
 
 async def test_the_oauth_limiter_counts_the_visitor_not_the_edge(monkeypatch):
     seen = []
-    monkeypatch.setattr(srv, "_oauth_rate_allow", lambda ip: seen.append(ip) or False)
+    monkeypatch.setattr(srv, "_oauth_rate_allow", lambda ip, _key=None: seen.append(ip) or False)
     transport = ASGITransport(app=srv.app, client=(CF_EDGE, 443))
     async with AsyncClient(transport=transport, base_url="http://test") as c:
         r = await c.post("/token", data={"grant_type": "client_credentials"},

@@ -1,0 +1,10 @@
+{
+  "name": "asterwise",
+  "version": "1.0.1",
+  "description": "Vedic and Western astrology, numerology, tarot, crystals and dream symbols: 120 read-only tools from the Asterwise API.",
+  "mcpServers": {
+    "asterwise": {
+      "httpUrl": "https://mcp.asterwise.com/mcp"
+    }
+  }
+}
