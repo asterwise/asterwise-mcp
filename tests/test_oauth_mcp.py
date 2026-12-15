@@ -378,11 +378,13 @@ async def test_revoke_endpoint_returns_200(monkeypatch: pytest.MonkeyPatch) -> N
         async def __aexit__(self, *a: object) -> None:
             return None
 
-        async def post(self, url: str, json: dict | None = None) -> object:
+        async def post(self, url: str, json: dict | None = None, headers: dict | None = None) -> object:
             self.last_url = url
             self.last_json = json
             r = type("R", (), {})()
             r.status_code = 200
+            r.headers = {}
+            r.content = b""
             return r
 
     fake = FakeClient()

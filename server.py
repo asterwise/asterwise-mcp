@@ -447,10 +447,11 @@ class APIKeyASGIWrapper:
 # Hosted clients (Claude.ai, ChatGPT) send every user's sign-in and token
 # renewal from a few shared addresses, so a per-address limit alone would make
 # all their users share one small budget. Each sign-in is counted on its own
-# key (the auth code, refresh token or client id, hashed); the address keeps
-# only a high overall cap against floods. Registration names no user, so it
-# counts toward the address cap only; asterwise-api limits registrations
-# per address itself.
+# key (the auth code, refresh token, client id or revoked token, hashed); the
+# address keeps only a high overall cap against floods. Registration names no
+# user, so it counts toward the address cap only; asterwise-api limits
+# registrations per address itself. asterwise-api applies the same two
+# numbers to token and revoke requests (app/api/oauth_limits.py).
 _oauth_attempts: dict[str, list[float]] = {}
 _OAUTH_PER_GRANT_MAX = 10
 _OAUTH_PER_ADDRESS_MAX = 300
@@ -474,6 +475,16 @@ def _oauth_grant_key(body: Any) -> str | None:
         return None
     digest = hashlib.sha256(f"{grant_type}:{value}".encode()).hexdigest()
     return digest[:32]
+
+
+def _oauth_revoke_key(body: Any) -> str | None:
+    """A hashed key for the token a revoke request names, if any."""
+    if not isinstance(body, dict):
+        return None
+    value = str(body.get("token") or "").strip()
+    if not value:
+        return None
+    return hashlib.sha256(f"revoke:{value}".encode()).hexdigest()[:32]
 
 
 def _oauth_recent(key: str, now: float) -> list[float]:
@@ -613,8 +624,8 @@ mcp = FastMCP(
     instructions="""
   You are connected to the Asterwise Astrology and Divination API.
 
-  This server exposes 120 tools. All tools require an API key
-  obtained from asterwise.com.
+  This server exposes 120 tools. Calling a tool needs an Asterwise account:
+  sign in when your app asks, or use an API key from asterwise.com.
 
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   DOMAIN 1 — VEDIC ASTROLOGY (sidereal)
@@ -1180,7 +1191,16 @@ async def oauth_dynamic_client_register(request: Request) -> Response:
 
 
 async def oauth_revoke(request: Request) -> Response:
-    """RFC 7009 token revocation (proxied); always 200 for the client."""
+    """RFC 7009 token revocation, proxied to asterwise-api.
+
+    200 once the API has handled it (it answers 200 whether or not the token
+    existed). When the API can't be reached or refuses for now (rate limit,
+    server error), 503 with Retry-After, as RFC 7009 section 2.2.1 provides:
+    the client must then treat the token as still valid and may try again.
+    Until 2026-12 this always answered 200 and sent no caller address, so a
+    refused revoke left the connection live and nobody knew.
+    """
+    client_ip = visitor_ip(request.client.host if request.client else None, request.headers) or "unknown"
     body: dict[str, Any] = {}
     try:
         raw = await request.json()
@@ -1193,14 +1213,47 @@ async def oauth_revoke(request: Request) -> Response:
         except Exception:
             body = {}
 
+    if not _oauth_rate_allow(client_ip, _oauth_revoke_key(body)):
+        return _revoke_unavailable(None)
+
     base = _api_base()
-    if base:
-        try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                await client.post(f"{base}/v1/oauth/revoke", json=body)
-        except httpx.RequestError:
-            pass
-    return Response(status_code=200)
+    if not base:
+        logger.warning("oauth_revoke_no_upstream")
+        return _revoke_unavailable(None)
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(
+                f"{base}/v1/oauth/revoke",
+                json=body,
+                headers=forwarded_client_ip_headers(client_ip),
+            )
+    except httpx.RequestError as exc:
+        logger.warning("oauth_revoke_upstream_unreachable", extra={"error_type": type(exc).__name__})
+        return _revoke_unavailable(None)
+    if resp.status_code == 200:
+        return Response(status_code=200)
+    if resp.status_code == 429 or resp.status_code >= 500:
+        logger.warning("oauth_revoke_upstream_refused", extra={"upstream_status": resp.status_code})
+        return _revoke_unavailable(resp.headers.get("retry-after"))
+    # Any other answer is the API's verdict on the request: pass it on.
+    logger.warning("oauth_revoke_upstream_rejected", extra={"upstream_status": resp.status_code})
+    return Response(
+        content=resp.content,
+        status_code=resp.status_code,
+        media_type=resp.headers.get("content-type", "application/json"),
+    )
+
+
+def _revoke_unavailable(retry_after: str | None) -> JSONResponse:
+    wait = retry_after if retry_after and retry_after.isdigit() else "60"
+    return JSONResponse(
+        {
+            "error": "temporarily_unavailable",
+            "error_description": "Could not revoke the token right now. Try again shortly.",
+        },
+        status_code=503,
+        headers={"Retry-After": wait},
+    )
 
 
 async def oauth_token(request: Request) -> Response:
