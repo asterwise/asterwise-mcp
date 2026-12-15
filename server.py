@@ -565,8 +565,7 @@ mcp = FastMCP(
     "asterwise_mcp",
     version=SERVER_VERSION,
     instructions="""
-  You are connected to the Asterwise Astrology and Divination API — the most
-  comprehensive structured astrology MCP available.
+  You are connected to the Asterwise Astrology and Divination API.
 
   This server exposes 120 tools. All tools require an API key
   obtained from asterwise.com.
