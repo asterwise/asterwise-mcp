@@ -359,18 +359,109 @@ def dedupe_long_strings(obj: Any, *, min_chars: int = _DEDUPE_MIN_CHARS) -> Any:
     return walk(obj, "")
 
 
+# Claude.ai and Claude Desktop take about 150,000 characters of one tool
+# result (Claude Code about 25,000 tokens and saves the rest to a file).
+# Every answer is kept under this, with a margin.
+RESULT_CHAR_BUDGET = 140_000
+
+
+def ensure_fits(text: str, how_to_narrow: str) -> str:
+    """Return ``text``, or refuse it with how to ask for less when it is too big for a chat app.
+
+    A refusal names the size and the inputs that narrow the answer, so the
+    agent can ask again; an over-long result would be cut off or dropped
+    by the client with no explanation.
+    """
+    if len(text) <= RESULT_CHAR_BUDGET:
+        return text
+    invalid_params(
+        f"This answer would be {len(text):,} characters, more than the "
+        f"{RESULT_CHAR_BUDGET:,} a chat app takes in one tool result. {how_to_narrow}"
+    )
+
+
 def format_tool_result(
     data: dict[str, Any],
     response_format: ResponseFormat,
     to_markdown: Callable[[dict[str, Any]], str],
 ) -> str:
-    """Return JSON or markdown per tool contract (leak keys scrubbed, long repeats deduplicated)."""
+    """Return JSON or markdown per tool contract (leak keys scrubbed, long repeats deduplicated).
+
+    JSON is indented for reading; when that would not fit in one tool
+    result, the same JSON is sent without the indentation (whitespace is
+    about a third of a deep tree).
+    """
     cleaned = dedupe_long_strings(scrub_tool_payload(data))
     if not isinstance(cleaned, dict):
         cleaned = {"data": cleaned}
     if response_format == ResponseFormat.JSON:
-        return json.dumps(cleaned, indent=1, default=str)
+        text = json.dumps(cleaned, indent=1, default=str)
+        if len(text) > RESULT_CHAR_BUDGET:
+            text = json.dumps(cleaned, separators=(",", ":"), default=str)
+        return text
     return to_markdown(cleaned)
+
+
+def drop_keys(obj: Any, keys: frozenset[str]) -> Any:
+    """``obj`` without the given keys, at any depth."""
+    if isinstance(obj, dict):
+        return {k: drop_keys(v, keys) for k, v in obj.items() if k not in keys}
+    if isinstance(obj, list):
+        return [drop_keys(v, keys) for v in obj]
+    return obj
+
+
+def _inline(obj: Any) -> str:
+    """One-line rendering of a value: ``key value; key value`` for an object."""
+    if obj is None:
+        return "null"
+    if isinstance(obj, bool):
+        return "yes" if obj else "no"
+    if isinstance(obj, dict):
+        if not obj:
+            return "(none)"
+        return "; ".join(
+            f"{k} ({_inline(v)})" if isinstance(v, dict) and v else f"{k} {_inline(v)}"
+            for k, v in obj.items()
+        )
+    if isinstance(obj, list):
+        if not obj:
+            return "(none)"
+        return " | ".join(_inline(v) for v in obj)
+    return str(obj)
+
+
+def row_markdown(title: str, data: dict[str, Any], rows_key: str, row_title_key: str) -> str:
+    """Markdown for a payload that is mostly a long list of similar objects (one per day, say).
+
+    Every field of every row is shown: one heading per row, one line per
+    field, nested objects inline. Lists of objects get one line per item.
+    About half the size of ``structured_markdown`` for the same data.
+    """
+    inner = data.get("data") if isinstance(data.get("data"), dict) else data
+    rows = inner.get(rows_key) if isinstance(inner, dict) else None
+    if not isinstance(rows, list):
+        return structured_markdown(title, data)
+    lines = [f"## {title}", ""]
+    head = {k: v for k, v in inner.items() if k != rows_key}
+    if head:
+        lines.append(_inline(head))
+        lines.append("")
+    for row in rows:
+        if not isinstance(row, dict):
+            lines.append(f"- {_inline(row)}")
+            continue
+        lines.append(f"### {row.get(row_title_key, '')}")
+        for k, v in row.items():
+            if k == row_title_key:
+                continue
+            if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+                lines.append(f"- {k}:")
+                lines.extend(f"  - {_inline(x)}" for x in v)
+            else:
+                lines.append(f"- {k}: {_inline(v)}")
+        lines.append("")
+    return "\n".join(lines)
 
 
 def structured_markdown(

@@ -13,6 +13,7 @@ from client import get_client, safe_segment
 from models import ResponseFormat
 from runtime import (
     compact_description,
+    ensure_fits,
     tool_guard,
     format_tool_result,
     require_api_key,
@@ -34,12 +35,18 @@ DreamTone = Literal[
 ]
 
 
+# The most symbols in one answer: 50 is at most ~82 KB in either format
+# (measured over every page of the 2,488-symbol database), 100 can pass
+# the ~150 KB a chat app takes in one tool result.
+MAX_PAGE = 50
+
+
 def register(mcp: FastMCP) -> None:
 
     @mcp.tool(
         name="asterwise_get_dream_symbols",
         title="Dream Symbols",
-        description=compact_description("asterwise_get_dream_symbols", "Searches and lists the dream symbol database, with every reading of each symbol. Each symbol has the classic Western dream-book reading with its situations, a Jungian reading and archetype, and the classical Indian dream texts' reading where those texts name the image.\n\nSECTION: WHAT THIS TOOL COVERS\nFilter by category, Jungian archetype, emotional tone or first letter; search names and aliases with q (best match first). Without limit every match is returned, and the whole database is thousands of symbols: use q, a filter or limit, and page with offset and next_offset. traditions_agree compares the Western dream-book reading with the Indian texts: Death is 'conflict' (the Indian texts read it as auspicious), Crow is 'agree' (inauspicious), Snake is 'partial'; most symbols are 'not_comparable' because the Indian texts do not name them (vedic_in_texts=false).\n\nSECTION: WORKFLOW\nBEFORE: None — standalone.\nAFTER: asterwise_get_dream_symbol — full detail for one symbol.\n\nSECTION: INPUT CONTRACT\ncategory, archetype, tone (optional): Filters; the schema lists the values.\nq (optional string): Search names and aliases; best match first.\nletter (optional): First letter of the name.\nlimit, offset (optional): Page size (1-500) and start. Without limit every match is returned, thousands with no filter.\n\nSECTION: OUTPUT CONTRACT\ndata.total (int — symbols in this answer)\ndata.matched (int — symbols matching the filters and q, across all pages)\ndata.offset (int — only when paging)\ndata.next_offset (int — offset for the next page; absent on the last page)\ndata.category_filter (string — only when category is given)\ndata.query (string — only when q is given)\ndata.symbols[] — sorted by name, or best match first with q; each:\n  slug (string — fixed id, never renamed or reused)\n  name (string)\n  aliases[] (string array — other words for the image, lower case, English)\n  category (string)\n  traditional_meaning (string — classic Western dream-book reading; absent for symbols that tradition does not cover)\n  jungian_meaning (string)\n  jungian_archetype (string)\n  jungian_archetype_id (string — fixed id of jungian_archetype)\n  vedic_meaning (string — the Indian texts' reading, or a statement that they do not name the image)\n  vedic_in_texts (bool — true when the dream chapters of the Agni, Matsya and Brahmavaivarta Puranas or the Charaka and Sushruta Samhitas name the image)\n  vedic_auspicious (bool or null — null when the texts give both readings or do not name the image)\n  traditions_agree (string — 'agree'|'conflict'|'partial'|'not_comparable')\n  emotional_tone (string)\n  themes[] (string array)\n  context_variants[] — { context (string), meaning (string) }, most common first\n  related_symbols[] (4 slugs: hand-picked links first, then the most similar symbols by category, themes and meaning; reciprocal; every slug exists)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json — symbol array. response_format=markdown — formatted catalogue. Both return identical data.\n\nSECTION: COMPUTE CLASS\nFAST_LOOKUP — static database.\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local): category, archetype or tone outside its list, letter not a single letter, limit outside 1-500, or a negative offset.\nINVALID_PARAMS (upstream): Invalid parameters → 422.\nINTERNAL_ERROR: Any upstream API failure → MCP INTERNAL_ERROR\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_dream_symbol — single symbol detail by name.\nasterwise_interpret_dream — finds the symbols a dream text names."),
+        description=compact_description("asterwise_get_dream_symbols", "Searches and lists the dream symbol database, with every reading of each symbol. Each symbol has the classic Western dream-book reading with its situations, a Jungian reading and archetype, and the classical Indian dream texts' reading where those texts name the image.\n\nSECTION: WHAT THIS TOOL COVERS\nFilter by category, Jungian archetype, emotional tone or first letter; search names and aliases with q (best match first). Answers come at most 50 symbols at a time (limit 1-50, default 50) so they fit in a chat; data.matched says how many match, and offset with next_offset pages through the rest. traditions_agree compares the Western dream-book reading with the Indian texts: Death is 'conflict' (the Indian texts read it as auspicious), Crow is 'agree' (inauspicious), Snake is 'partial'; most symbols are 'not_comparable' because the Indian texts do not name them (vedic_in_texts=false).\n\nSECTION: WORKFLOW\nBEFORE: None — standalone.\nAFTER: asterwise_get_dream_symbol — full detail for one symbol.\n\nSECTION: INPUT CONTRACT\ncategory, archetype, tone (optional): Filters; the schema lists the values.\nq (optional string): Search names and aliases; best match first.\nletter (optional): First letter of the name.\nlimit, offset (optional): Page size (1-50, default 50) and start.\n\nSECTION: OUTPUT CONTRACT\ndata.total (int — symbols in this answer)\ndata.matched (int — symbols matching the filters and q, across all pages)\ndata.offset (int)\ndata.next_offset (int — offset for the next page; absent on the last page)\ndata.category_filter (string — only when category is given)\ndata.query (string — only when q is given)\ndata.symbols[] — sorted by name, or best match first with q; each:\n  slug (string — fixed id, never renamed or reused)\n  name (string)\n  aliases[] (string array — other words for the image, lower case, English)\n  category (string)\n  traditional_meaning (string — classic Western dream-book reading; absent for symbols that tradition does not cover)\n  jungian_meaning (string)\n  jungian_archetype (string)\n  jungian_archetype_id (string — fixed id of jungian_archetype)\n  vedic_meaning (string — the Indian texts' reading, or a statement that they do not name the image)\n  vedic_in_texts (bool — true when the dream chapters of the Agni, Matsya and Brahmavaivarta Puranas or the Charaka and Sushruta Samhitas name the image)\n  vedic_auspicious (bool or null — null when the texts give both readings or do not name the image)\n  traditions_agree (string — 'agree'|'conflict'|'partial'|'not_comparable')\n  emotional_tone (string)\n  themes[] (string array)\n  context_variants[] — { context (string), meaning (string) }, most common first\n  related_symbols[] (4 slugs: hand-picked links first, then the most similar symbols by category, themes and meaning; reciprocal; every slug exists)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json — symbol array. response_format=markdown — formatted catalogue. Both return identical data.\n\nSECTION: COMPUTE CLASS\nFAST_LOOKUP — static database.\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local): category, archetype or tone outside its list, letter not a single letter, limit outside 1-50, or a negative offset.\nINVALID_PARAMS (upstream): Invalid parameters → 422.\nINTERNAL_ERROR: Any upstream API failure → MCP INTERNAL_ERROR\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_dream_symbol — single symbol detail by name.\nasterwise_interpret_dream — finds the symbols a dream text names."),
         annotations=mcp_types.ToolAnnotations(
             readOnlyHint=True,
             destructiveHint=False,
@@ -81,7 +88,7 @@ def register(mcp: FastMCP) -> None:
         ] = None,
         limit: Annotated[
             int | None,
-            Field(ge=1, le=500, description="Most symbols in this answer (1-500). Omit for every match."),
+            Field(ge=1, le=MAX_PAGE, description="Most symbols in this answer (1-50, default 50). Page with offset."),
         ] = None,
         offset: Annotated[
             int,
@@ -93,17 +100,20 @@ def register(mcp: FastMCP) -> None:
             api_key = await require_api_key(ctx)
             filters: dict[str, Any] = {
                 "category": category, "q": q, "archetype": archetype,
-                "tone": tone, "letter": letter, "limit": limit,
+                "tone": tone, "letter": letter, "limit": limit or MAX_PAGE,
                 "offset": offset or None,
             }
             params = {k: v for k, v in filters.items() if v is not None} or None
             data = await get_client().get(
                 "/v1/dreams/symbols", api_key, params, timeout=30.0
             )
-            return format_tool_result(
-                data,
-                response_format,
-                lambda d: structured_markdown("Dream Symbols", d),
+            return ensure_fits(
+                format_tool_result(
+                    data,
+                    response_format,
+                    lambda d: structured_markdown("Dream Symbols", d),
+                ),
+                "Ask for a smaller limit and page with offset.",
             )
 
     @mcp.tool(
