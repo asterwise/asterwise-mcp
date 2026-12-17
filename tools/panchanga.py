@@ -18,6 +18,8 @@ from runtime import (
     format_tool_result,
     require_api_key,
     structured_markdown,
+    ensure_fits,
+    row_markdown,
 )
 
 
@@ -233,10 +235,16 @@ def register(mcp: FastMCP) -> None:
             data = await get_client().get(
                 "/v1/astro/panchanga/calendar", api_key, params, timeout=30.0
             )
-            return format_tool_result(
-                data,
-                rf,
-                lambda d: structured_markdown(
-                    f"Panchanga calendar {calendar.year}-{calendar.month:02d}", d
+            # One heading per day and one line per limb: every field of every
+            # day, in about half the characters of the generic renderer (a
+            # month there is ~180 KB, over what a chat app takes).
+            return ensure_fits(
+                format_tool_result(
+                    data,
+                    rf,
+                    lambda d: row_markdown(
+                        f"Panchanga calendar {calendar.year}-{calendar.month:02d}", d, "days", "date"
+                    ),
                 ),
+                "Ask for one day at a time with asterwise_get_panchanga.",
             )

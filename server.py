@@ -750,7 +750,7 @@ mcp = FastMCP(
   asterwise_interpret_dream — finds the symbols a dream text names (English, word matching, no generated reading)
 
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  DOMAIN 4 — TAROT (Rider-Waite-Smith, 78 cards)
+  DOMAIN 4 — TAROT (78 cards)
   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   asterwise_get_tarot_cards — complete 78-card catalogue
   asterwise_get_tarot_card — single card by slug ID

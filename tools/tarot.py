@@ -1,4 +1,4 @@
-"""Tarot tools — 78-card Rider-Waite-Smith deck."""
+"""Tarot tools — 78-card tarot deck."""
 
 from __future__ import annotations
 
@@ -29,12 +29,12 @@ def register(mcp: FastMCP) -> None:
         name="asterwise_get_tarot_cards",
         title="Tarot Cards Catalogue",
         description=compact_description("asterwise_get_tarot_cards", (
-            "Returns the complete 78-card Rider-Waite-Smith deck with full metadata. "
+            "Returns the complete 78-card tarot deck with full metadata. "
             "Each card includes id (slug), name, arcana_type (major/minor), suit, "
             "number, element, astrology_correspondence, upright and reversed meanings, "
             "keywords for both orientations, yes/no polarity, and visual description.\n\n"
             "SECTION: WHAT THIS TOOL COVERS\n"
-            "The complete 78-card Rider-Waite-Smith deck as structured JSON. Every card includes "
+            "The complete 78-card tarot deck as structured JSON. Every card includes "
             "both upright and reversed meanings as separate fields, making orientation-aware "
             "interpretation automatic — the caller does not need to branch on is_reversed. "
             "The visual description field describes the imagery of each card. Use this endpoint "
@@ -96,7 +96,7 @@ def register(mcp: FastMCP) -> None:
             "Useful for card detail pages, single-card lookups, and displaying a specific "
             "card after the user selects one by name.\n\n"
             "SECTION: WHAT THIS TOOL COVERS\n"
-            "Returns one card object from the 78-card Rider-Waite-Smith deck. The slug is the "
+            "Returns one card object from the 78-card tarot deck. The slug is the "
             "card's unique identifier in lowercase-hyphenated format. All fields are identical "
             "to what asterwise_get_tarot_cards returns per card.\n\n"
             "SECTION: WORKFLOW\n"
@@ -554,7 +554,7 @@ def register(mcp: FastMCP) -> None:
             "The answer is derived from the card's built-in yes_no polarity and its orientation.\n\n"
             "SECTION: WHAT THIS TOOL COVERS\n"
             "Quick binary oracle using the classical tarot yes/no system. Each card in the "
-            "Rider-Waite-Smith deck has a pre-assigned polarity (yes/no/maybe). Reversal "
+            "tarot deck has a pre-assigned polarity (yes/no/maybe). Reversal "
             "introduces uncertainty — a yes-polarity card reversed becomes maybe rather than no. "
             "This allows nuanced answers: strong yes, leaning toward yes, leaning toward no, "
             "strong no, or genuinely unclear.\n\n"

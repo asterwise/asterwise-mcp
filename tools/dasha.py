@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, Optional
 
 from fastmcp import Context, FastMCP
@@ -14,6 +15,7 @@ from client import get_client
 from models import BirthData, ResponseFormat, TimedBirthData
 from runtime import (
     compact_description,
+    ensure_fits,
     tool_guard,
     format_tool_result,
     invalid_params,
@@ -53,31 +55,104 @@ def _slim_dasha(payload: dict[str, Any], *, keep_levels: int = 0) -> dict[str, A
     return slim
 
 
+# Levels 3-5 asked for without dates get this many days from today, so the
+# answer fits in one chat tool result (measured on a real five-level tree:
+# 20 years of level 3 is ~32 KB of JSON, 5 years of level 4 ~71 KB,
+# 6 months of level 5 ~85 KB; the whole level-5 timeline is ~30 MB).
+DEFAULT_SPAN_DAYS = {3: 20 * 365, 4: 5 * 365, 5: 182}
+_SPAN_WORDS = {3: "20 years", 4: "5 years", 5: "6 months"}
+
+
+def _shift(day: str, days: int) -> str:
+    """``day`` (YYYY-MM-DD) moved by ``days``, held inside the calendar's range."""
+    try:
+        return (date.fromisoformat(day) + timedelta(days=days)).isoformat()
+    except OverflowError:
+        return (date.max if days > 0 else date.min).isoformat()
+    except ValueError:
+        return day  # not a real day: the API names the problem
+
+
+def default_range(
+    levels: int, from_date: str | None, to_date: str | None, today: date | None = None
+) -> tuple[str | None, str | None, dict[str, Any] | None]:
+    """The dates to send, and a note when the server chose them.
+
+    Levels 1-2 and calls that give both dates are sent as asked. Levels 3-5
+    with one date or none get the other end(s) from DEFAULT_SPAN_DAYS,
+    starting today (UTC) when no date is given.
+    """
+    if levels < 3 or (from_date is not None and to_date is not None):
+        return from_date, to_date, None
+    span = DEFAULT_SPAN_DAYS[levels]
+    if from_date is None and to_date is None:
+        from_date = (today or datetime.now(timezone.utc).date()).isoformat()
+    if to_date is None:
+        to_date = _shift(from_date, span)
+    else:
+        from_date = _shift(to_date, -span)
+    note = {
+        "from_date": from_date,
+        "to_date": to_date,
+        "note": (
+            f"Levels {levels} without both dates covers {_SPAN_WORDS[levels]}, so the answer "
+            "fits in a chat. Every period running in these dates is complete. For other "
+            "years, call again with from_date and to_date."
+        ),
+    }
+    return from_date, to_date, note
+
+
+def _narrow_hint(levels: int) -> str:
+    return (
+        "Ask for fewer levels, or a shorter from_date/to_date range (at level "
+        f"{levels}, about {_SPAN_WORDS.get(levels, '20 years')} fits)."
+    )
+
+
+def _with_range_note(payload: dict[str, Any], note: dict[str, Any] | None) -> dict[str, Any]:
+    if note is None or not isinstance(payload.get("data"), dict):
+        return payload
+    out = dict(payload)
+    out["data"] = {"date_range": note, **payload["data"]}
+    return out
+
+
+def _tree_lines(periods: list[Any], depth: int, lines: list[str]) -> None:
+    """Every period at every level, one line each, indented by level."""
+    for block in periods:
+        if not isinstance(block, dict):
+            continue
+        label = block.get("planet") or block.get("lord") or block.get("name", "—")
+        start = block.get("start") or block.get("start_date") or ""
+        end = block.get("end") or block.get("end_date") or ""
+        if depth == 0:
+            extra = []
+            bal = block.get("balance_years", block.get("balance") or block.get("balance_at_birth"))
+            if bal not in (None, ""):
+                extra.append(f"balance at birth: {bal} years")
+            if block.get("dasha_start_date"):
+                extra.append(f"Mahadasha began {block['dasha_start_date']}")
+            lines.append(f"- **{label}** — {start} → {end}" + (f" ({'; '.join(extra)})" if extra else ""))
+        else:
+            lines.append(f"{'  ' * depth}- {label}: {start} → {end}")
+        children = block.get("antar") or block.get("children") or block.get("sub_periods") or block.get("sub")
+        if isinstance(children, list):
+            _tree_lines(children, depth + 1, lines)
+
+
 def _dasha_tree_md(data: dict[str, Any]) -> str:
     # Upstream wraps the result in {success, message, data}; render the inner object.
     if isinstance(data.get("data"), dict) and "periods" in data["data"]:
         data = data["data"]
     periods = data.get("periods") or data.get("dasha") or data.get("vimshottari")
     lines = ["## Vimshottari Dasha", ""]
+    rng = data.get("date_range")
+    if isinstance(rng, dict):
+        lines.append(f"Periods from {rng.get('from_date')} to {rng.get('to_date')}. {rng.get('note', '')}".rstrip())
+        lines.append("")
     if isinstance(periods, list):
-        for block in periods[:200]:
-            if isinstance(block, dict):
-                label = block.get("planet") or block.get("lord") or block.get("name", "—")
-                start = block.get("start") or block.get("start_date") or ""
-                end = block.get("end") or block.get("end_date") or ""
-                bal = block.get("balance") or block.get("balance_at_birth") or ""
-                lines.append(
-                    f"- **{label}** — {start} → {end}"
-                    + (f" (balance: {bal})" if bal else "")
-                )
-                children = block.get("antar") or block.get("children") or block.get("sub_periods") or block.get("sub")
-                if isinstance(children, list):
-                    for ch in children[:50]:
-                        if isinstance(ch, dict):
-                            lines.append(
-                                f"  - {ch.get('planet', ch.get('lord', '—'))}: "
-                                f"{ch.get('start', ch.get('start_date', ''))} → {ch.get('end', ch.get('end_date', ''))}"
-                            )
+        _tree_lines(periods, 0, lines)
         lines.append("")
     # Current-period interpretation is the part worth reading in full; the
     # per-period essays are generic per planet and are not repeated here.
@@ -87,7 +162,10 @@ def _dasha_tree_md(data: dict[str, Any]) -> str:
         lines.append("")
         lines.append(structured_markdown("Interpretation", interp))
         lines.append("")
-    extras = {k: v for k, v in data.items() if k not in ("periods", "dasha", "vimshottari", "interpretation")}
+    extras = {
+        k: v for k, v in data.items()
+        if k not in ("periods", "dasha", "vimshottari", "interpretation", "date_range")
+    }
     if extras:
         lines.append(structured_markdown("Details", extras))
     return "\n".join(lines)
@@ -97,7 +175,7 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(
         name="asterwise_get_dasha",
         title="Vimshottari Dasha",
-        description=compact_description("asterwise_get_dasha", "Computes Vimshottari Dasha from birth data and returns hierarchical period trees plus current Maha/Antar interpretation blocks.\n\nSECTION: WHAT THIS TOOL COVERS\nComputes the classical Vimshottari timeline from the Moon's birth nakshatra: Mahadasha and nested sub-periods up to the depth set by levels, with Julian and calendar boundaries and optional modern summaries. It returns data.periods[] and data.interpretation for the active periods. It does not compute Char Dasha, Yogini Dasha, Ashtottari, or transit correlations; use the dedicated tools for those systems. The first Mahadasha row starts at birth and lasts the balance; its sub-periods are the remaining tail of the full Mahadasha, which began before birth, so the period running at birth is usually not the Mahadasha lord's own. That row also carries dasha_start_date (DD/MM/YYYY) and balance_years.\n\nSECTION: WORKFLOW\nBEFORE: RECOMMENDED — asterwise_get_natal_chart — establishes chart and Moon context before interpreting Dasha lords.\nAFTER: asterwise_get_dasha_transits — correlates active Dasha lords with transits for the same birth data.\n\nSECTION: INPUT CONTRACT\nlevels (int, default 2, max 5): tree depth — 1 = Mahadasha only; 2 adds Antardasha; 3 Pratyantar; 4 Sookshma; 5 Prana (much larger payload). from_date / to_date (string, optional — YYYY-MM-DD, UTC, inclusive): return only the periods running in that range, at every level; use them with levels 4-5 to keep the answer small (one year of 5 levels is about 100 KB instead of over 20 MB). data.interpretation still describes today's periods. Response dates in periods[] use DD/MM/YYYY, not ISO. BirthData fields follow the global contract (date YYYY-MM-DD, time HH:MM). Unknown birth time: omit time (a sunrise chart is cast and birth_time_provided=false); never pass time='00:00' for unknown, which is read as midnight.\n\nSECTION: OUTPUT CONTRACT\ndata.periods[] — array of Mahadasha objects:\n  planet (string)\n  start_date (string — DD/MM/YYYY, not ISO)\n  end_date (string — DD/MM/YYYY)\n  dasha_start_date (string — DD/MM/YYYY, first row only: when the full Mahadasha began, before birth)\n  balance_years (float — first row only: years of that Mahadasha left at birth)\n  sub[] — array of Antardasha objects with the same shape; sub=null at deepest level\n  (The per-period planet essays and Julian-day pairs from the REST API are omitted here to keep the tree small; the current-period essays are in data.interpretation.)\ndata.interpretation.current_mahadasha:\n  planet (string)\n  start_date (string)\n  end_date (string)\n  duration_years (float)\n  modern_summary (string or null)\n  favorable_conditions[] (string array)\n  favorable_results[] (string array)\n  unfavorable_conditions[] (string array)\n  unfavorable_results[] (string array)\n  timing_note (string)\ndata.interpretation.current_antardasha — same fields as current_mahadasha plus mahadasha_planet (string)\ndata.birth_time_provided (bool)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. Both modes return identical underlying data — no fields are added, removed, or filtered by either mode.\n\nSECTION: COMPUTE CLASS\nMEDIUM_COMPUTE (~100ms at levels=1, ~1500ms at levels=5)\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  — levels < 1 or levels > 5 → MCP INVALID_PARAMS\n  — from_date or to_date not YYYY-MM-DD (schema pattern) → MCP INVALID_PARAMS\n\nINVALID_PARAMS (upstream):\n  — to_date before from_date, or an impossible date such as 2026-02-30 → MCP INVALID_PARAMS\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — Period start_date/end_date strings are DD/MM/YYYY; do not parse as ISO.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_char_dasha — classical sign-based periods with ISO dates on periods[], not planet-based Vimshottari.\nasterwise_get_yogini_dasha — 36-year eight-Yogini cycle with data.periods.root[], not Vimshottari.\nasterwise_get_ashtottari_dasha — 108-year alternative tree with data.periods.root[] and same levels semantics as this tool."),
+        description=compact_description("asterwise_get_dasha", "Computes Vimshottari Dasha from birth data and returns hierarchical period trees plus current Maha/Antar interpretation blocks.\n\nSECTION: WHAT THIS TOOL COVERS\nComputes the classical Vimshottari timeline from the Moon's birth nakshatra: Mahadasha and nested sub-periods up to the depth set by levels, with Julian and calendar boundaries and optional modern summaries. It returns data.periods[] and data.interpretation for the active periods. It does not compute Char Dasha, Yogini Dasha, Ashtottari, or transit correlations; use the dedicated tools for those systems. The first Mahadasha row starts at birth and lasts the balance; its sub-periods are the remaining tail of the full Mahadasha, which began before birth, so the period running at birth is usually not the Mahadasha lord's own. That row also carries dasha_start_date (DD/MM/YYYY) and balance_years.\n\nSECTION: WORKFLOW\nBEFORE: RECOMMENDED — asterwise_get_natal_chart — establishes chart and Moon context before interpreting Dasha lords.\nAFTER: asterwise_get_dasha_transits — correlates active Dasha lords with transits for the same birth data.\n\nSECTION: INPUT CONTRACT\nlevels (int, default 2, max 5): tree depth — 1 = Mahadasha only; 2 adds Antardasha; 3 Pratyantar; 4 Sookshma; 5 Prana (much larger payload). from_date / to_date (string, optional — YYYY-MM-DD, UTC, inclusive): return only the periods running in that range, at every level. Levels 3-5 without both dates cover a set span so the answer fits in a chat: level 3 20 years, level 4 5 years, level 5 6 months, from today (or from the one date given); data.date_range then says which dates were used. Pass both dates for other years. data.interpretation still describes today's periods. Response dates in periods[] use DD/MM/YYYY, not ISO. BirthData fields follow the global contract (date YYYY-MM-DD, time HH:MM). Unknown birth time: omit time (a sunrise chart is cast and birth_time_provided=false); never pass time='00:00' for unknown, which is read as midnight.\n\nSECTION: OUTPUT CONTRACT\ndata.periods[] — array of Mahadasha objects:\n  planet (string)\n  start_date (string — DD/MM/YYYY, not ISO)\n  end_date (string — DD/MM/YYYY)\n  dasha_start_date (string — DD/MM/YYYY, first row only: when the full Mahadasha began, before birth)\n  balance_years (float — first row only: years of that Mahadasha left at birth)\n  sub[] — array of Antardasha objects with the same shape; sub=null at deepest level\n  (The per-period planet essays and Julian-day pairs from the REST API are omitted here to keep the tree small; the current-period essays are in data.interpretation.)\ndata.date_range (only when levels 3-5 came without both dates): from_date, to_date, note\ndata.interpretation.current_mahadasha:\n  planet (string)\n  start_date (string)\n  end_date (string)\n  duration_years (float)\n  modern_summary (string or null)\n  favorable_conditions[] (string array)\n  favorable_results[] (string array)\n  unfavorable_conditions[] (string array)\n  unfavorable_results[] (string array)\n  timing_note (string)\ndata.interpretation.current_antardasha — same fields as current_mahadasha plus mahadasha_planet (string)\ndata.birth_time_provided (bool)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. Both modes return identical underlying data — no fields are added, removed, or filtered by either mode.\n\nSECTION: COMPUTE CLASS\nMEDIUM_COMPUTE (~100ms at levels=1, ~1500ms at levels=5)\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  — levels < 1 or levels > 5 → MCP INVALID_PARAMS\n  — from_date or to_date not YYYY-MM-DD (schema pattern) → MCP INVALID_PARAMS\n  — the answer would be over 140,000 characters (a long range at level 4-5) → MCP INVALID_PARAMS naming the size; ask again with a shorter range\n\nINVALID_PARAMS (upstream):\n  — to_date before from_date, or an impossible date such as 2026-02-30 → MCP INVALID_PARAMS\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — Period start_date/end_date strings are DD/MM/YYYY; do not parse as ISO.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_char_dasha — classical sign-based periods with ISO dates on periods[], not planet-based Vimshottari.\nasterwise_get_yogini_dasha — 36-year eight-Yogini cycle with data.periods.root[], not Vimshottari.\nasterwise_get_ashtottari_dasha — 108-year alternative tree with data.periods.root[] and same levels semantics as this tool."),
         annotations=mcp_types.ToolAnnotations(
             readOnlyHint=True,
             destructiveHint=False,
@@ -127,12 +205,16 @@ def register(mcp: FastMCP) -> None:
                 invalid_params("levels must be between 1 and 5 inclusive.")
             api_key = await require_api_key(ctx)
             body = {**birth.to_api_dict(), "levels": levels}
+            from_date, to_date, note = default_range(levels, from_date, to_date)
             if from_date is not None:
                 body["from_date"] = from_date
             if to_date is not None:
                 body["to_date"] = to_date
             data = await get_client().post("/v1/astro/dasha", api_key, body, timeout=25.0)
-            return format_tool_result(_slim_dasha(data), response_format, _dasha_tree_md)
+            return ensure_fits(
+                format_tool_result(_with_range_note(_slim_dasha(data), note), response_format, _dasha_tree_md),
+                _narrow_hint(levels),
+            )
     @mcp.tool(
         name="asterwise_get_dasha_transits",
         title="Dasha Transits",
@@ -241,7 +323,7 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(
         name="asterwise_get_ashtottari_dasha",
         title="Ashtottari Dasha",
-        description=compact_description("asterwise_get_ashtottari_dasha", "Computes the Ashtottari Dasha tree (108-year cycle) with configurable depth, levels 1–5. The timeline continues into the next cycle until it reaches at least age 120 (usually 9–11 mahadashas); periods are under data.periods.root with DD/MM/YYYY dates.\n\nSECTION: WHAT THIS TOOL COVERS\nProvides the Ashtottari planetary sequence (eight grahas, Ketu excluded) with the same levels semantics as Vimshottari: deeper levels nest sub-periods in sub[]. Applies only when Rahu is in a Kendra/Trikona from the Lagna lord's sign and not in the Lagna (BPHS Ch.46 v.17); otherwise the response is {applicable: false, reason, niyama} with no periods. data.niyama also reports the other classical rule (v.23: day birth in Krishna paksha or night birth in Shukla paksha), which is not applied; the reason says when only that rule holds. Starting lord and balance use the BPHS nakshatra groups from Ardra with the balance spread over the whole group. It is not Vimshottari, Yogini, or Char Dasha.\n\nSECTION: WORKFLOW\nBEFORE: RECOMMENDED — asterwise_get_natal_chart — chart context before choosing between Ashtottari and Vimshottari.\nAFTER: asterwise_get_dasha — optional Vimshottari comparison.\n\nSECTION: INPUT CONTRACT\nlevels: same as asterwise_get_dasha (1–5, default 2), enforced locally before the API call. Periods use data.periods.root[], not data.periods[]. Dates in periods are DD/MM/YYYY.\n\nSECTION: OUTPUT CONTRACT\ndata.periods.root[] — Mahadasha objects:\n  planet (string)\n  start_jd (float)\n  end_jd (float)\n  start_date (string — DD/MM/YYYY)\n  end_date (string — DD/MM/YYYY)\n  dasha_start_date (string — DD/MM/YYYY, first row only: when that Mahadasha began, before birth)\n  balance_years (float — first row only: years of that Mahadasha left at birth)\n  sub[] — Antardasha objects, same shape, nested per levels\ndata.niyama — rahu_condition (bool — v.17, the rule applied), paksha_condition (bool or null — v.23; null when the birth time is unknown or the Sun does not rise or set at the place), birth_period ('day', 'night' or null), paksha ('shukla' or 'krishna')\ndata.birth_time_provided (bool)\nWhen Ashtottari does not apply, data is instead { applicable (bool — false), reason (string), niyama, birth_time_provided (bool) } with no periods.\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. Both modes return identical underlying data — no fields are added, removed, or filtered by either mode.\n\nSECTION: COMPUTE CLASS\nMEDIUM_COMPUTE (timing scales with levels similarly to asterwise_get_dasha)\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  — levels < 1 or levels > 5 → MCP INVALID_PARAMS\n\nINVALID_PARAMS (upstream):\n  None — remaining validation is upstream.\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — Non-applicable charts return applicable=false and a reason instead of periods.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_dasha — standard 120-year Vimshottari with data.periods[], not Ashtottari or data.periods.root[].\nasterwise_get_yogini_dasha — 36-year Yogini cycle with yogini names on each row."),
+        description=compact_description("asterwise_get_ashtottari_dasha", "Computes the Ashtottari Dasha tree (108-year cycle) with configurable depth, levels 1–5. The timeline continues into the next cycle until it reaches at least age 120 (usually 9–11 mahadashas); periods are under data.periods.root with DD/MM/YYYY dates.\n\nSECTION: WHAT THIS TOOL COVERS\nProvides the Ashtottari planetary sequence (eight grahas, Ketu excluded) with the same levels semantics as Vimshottari: deeper levels nest sub-periods in sub[]. Applies only when Rahu is in a Kendra/Trikona from the Lagna lord's sign and not in the Lagna (BPHS Ch.46 v.17); otherwise the response is {applicable: false, reason, niyama} with no periods. data.niyama also reports the other classical rule (v.23: day birth in Krishna paksha or night birth in Shukla paksha), which is not applied; the reason says when only that rule holds. Starting lord and balance use the BPHS nakshatra groups from Ardra with the balance spread over the whole group. It is not Vimshottari, Yogini, or Char Dasha.\n\nSECTION: WORKFLOW\nBEFORE: RECOMMENDED — asterwise_get_natal_chart — chart context before choosing between Ashtottari and Vimshottari.\nAFTER: asterwise_get_dasha — optional Vimshottari comparison.\n\nSECTION: INPUT CONTRACT\nlevels: same as asterwise_get_dasha (1–5, default 2), enforced locally before the API call. from_date / to_date: same as asterwise_get_dasha, with the same spans for levels 3-5 without both dates (data.date_range says which dates were used). Periods use data.periods.root[], not data.periods[]. Dates in periods are DD/MM/YYYY.\n\nSECTION: OUTPUT CONTRACT\ndata.periods.root[] — Mahadasha objects:\n  planet (string)\n  start_jd (float)\n  end_jd (float)\n  start_date (string — DD/MM/YYYY)\n  end_date (string — DD/MM/YYYY)\n  dasha_start_date (string — DD/MM/YYYY, first row only: when that Mahadasha began, before birth)\n  balance_years (float — first row only: years of that Mahadasha left at birth)\n  sub[] — Antardasha objects, same shape, nested per levels\ndata.niyama — rahu_condition (bool — v.17, the rule applied), paksha_condition (bool or null — v.23; null when the birth time is unknown or the Sun does not rise or set at the place), birth_period ('day', 'night' or null), paksha ('shukla' or 'krishna')\ndata.birth_time_provided (bool)\nWhen Ashtottari does not apply, data is instead { applicable (bool — false), reason (string), niyama, birth_time_provided (bool) } with no periods.\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. Both modes return identical underlying data — no fields are added, removed, or filtered by either mode.\n\nSECTION: COMPUTE CLASS\nMEDIUM_COMPUTE (timing scales with levels similarly to asterwise_get_dasha)\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  — levels < 1 or levels > 5 → MCP INVALID_PARAMS\n  — from_date or to_date not YYYY-MM-DD (schema pattern) → MCP INVALID_PARAMS\n  — the answer would be over 140,000 characters → MCP INVALID_PARAMS naming the size; ask again with a shorter range\n\nINVALID_PARAMS (upstream):\n  — to_date before from_date, or an impossible date → MCP INVALID_PARAMS\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — Non-applicable charts return applicable=false and a reason instead of periods.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_dasha — standard 120-year Vimshottari with data.periods[], not Ashtottari or data.periods.root[].\nasterwise_get_yogini_dasha — 36-year Yogini cycle with yogini names on each row."),
         annotations=mcp_types.ToolAnnotations(
             readOnlyHint=True,
             destructiveHint=False,
@@ -254,6 +336,16 @@ def register(mcp: FastMCP) -> None:
         birth: BirthData,
         response_format: ResponseFormat = ResponseFormat.MARKDOWN,
         levels: int = 2,
+        from_date: Optional[str] = Field(
+            default=None,
+            pattern=r"^\d{4}-\d{2}-\d{2}$",
+            description="YYYY-MM-DD (UTC). Only periods still running on or after this day.",
+        ),
+        to_date: Optional[str] = Field(
+            default=None,
+            pattern=r"^\d{4}-\d{2}-\d{2}$",
+            description="YYYY-MM-DD (UTC, inclusive). Only periods that have started by the end of this day.",
+        ),
     ) -> str:
         """Ashtottari Dasha."""
         async with tool_guard("asterwise_get_ashtottari_dasha"):
@@ -261,11 +353,19 @@ def register(mcp: FastMCP) -> None:
                 invalid_params("levels must be between 1 and 5 inclusive.")
             api_key = await require_api_key(ctx)
             body = {**birth.to_api_dict(), "levels": levels}
+            from_date, to_date, note = default_range(levels, from_date, to_date)
+            if from_date is not None:
+                body["from_date"] = from_date
+            if to_date is not None:
+                body["to_date"] = to_date
             data = await get_client().post(
                 "/v1/astro/ashtottari", api_key, body, timeout=20.0
             )
-            return format_tool_result(
-                data,
-                response_format,
-                lambda d: structured_markdown("Ashtottari Dasha", d),
+            return ensure_fits(
+                format_tool_result(
+                    _with_range_note(data, note),
+                    response_format,
+                    lambda d: structured_markdown("Ashtottari Dasha", d),
+                ),
+                _narrow_hint(levels),
             )

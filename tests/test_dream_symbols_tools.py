@@ -52,10 +52,10 @@ async def _call(name: str, args: dict[str, Any]):
     return result, upstream
 
 
-async def test_list_without_filters_sends_no_query():
+async def test_list_without_filters_asks_for_the_first_page():
     result, upstream = await _call(LIST, {})
     assert not result.is_error, result
-    assert upstream.calls == [("GET", "/v1/dreams/symbols", None)]
+    assert upstream.calls == [("GET", "/v1/dreams/symbols", {"limit": 50})]
 
 
 async def test_list_passes_every_filter_through():
@@ -74,7 +74,7 @@ async def test_list_passes_every_filter_through():
     {"letter": "ab"},
     {"letter": "1"},
     {"limit": 0},
-    {"limit": 501},
+    {"limit": 51},
     {"offset": -1},
     {"q": ""},
 ])
@@ -87,7 +87,7 @@ async def test_list_refuses_values_the_api_rejects(args):
 def test_descriptions_match_the_api_fields():
     for name in (LIST, ONE):
         text = FULL_TOOL_DESCRIPTIONS[name]
-        assert "500" not in text.replace("1-500", ""), name
+        assert "500" not in text, name
         assert "vedic_source" not in text, name
         assert "not_comparable" in text, name
     listing = FULL_TOOL_DESCRIPTIONS[LIST]
