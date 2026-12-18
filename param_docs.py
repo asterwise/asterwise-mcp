@@ -119,10 +119,10 @@ TOOL_PARAM_DESCRIPTIONS: dict[tuple[str, str], str] = {
         "Date to compute the ayanamsha for, YYYY-MM-DD. Defaults to today."
     ),
     ("asterwise_get_western_moon_phase", "date"): (
-        "Date for the moon phase, YYYY-MM-DD (years 1-3000). Defaults to today (UTC)."
+        "Date for the moon phase, YYYY-MM-DD (years 1800-2399). Defaults to today (UTC)."
     ),
     ("asterwise_get_western_moon_calendar", "year"): (
-        "Four-digit year, 1-3000. Defaults to the current year (UTC)."
+        "Four-digit year, 1800-2399. Defaults to the current year (UTC)."
     ),
     ("asterwise_get_western_moon_calendar", "month"): (
         "Month number 1-12. Defaults to the current month (UTC)."
