@@ -622,156 +622,37 @@ mcp = FastMCP(
     "asterwise_mcp",
     version=SERVER_VERSION,
     instructions="""
-  You are connected to the Asterwise Astrology and Divination API.
+  Asterwise calculates astrology, panchanga, numerology and tarot from the details the user gives.
+  Every tool only reads and calculates; none of them changes any data. Calling a tool needs an
+  Asterwise account: sign in when your app asks.
 
-  This server exposes 120 tools. Calling a tool needs an Asterwise account:
-  sign in when your app asks, or use an API key from asterwise.com.
+  What the tools cover:
+  - Vedic astrology (sidereal): birth charts, divisional charts, yogas, doshas, dashas, transits,
+    yearly charts (Varshaphal), KP, Lal Kitab, Prashna, Sade Sati, remedies, gemstones and
+    moon-sign horoscopes.
+  - Panchanga and timing: daily and monthly panchanga, Rahu Kaal, choghadiya, hora, muhurta search,
+    Tamil panchanga and the Hindu festival calendar.
+  - Marriage matching: Ashtakoota (Guna Milan), Dashakoot, Porutham, Thirumana Porutham and Papa Samyam.
+  - Western astrology (tropical): natal charts, aspects, transits, synastry, composite charts,
+    returns, progressions, solar arc, horary, eclipses, moon phases and planetary hours.
+  - Numerology: Pythagorean and Chaldean numbers, personal cycles, compatibility, name, mobile,
+    vehicle and business-name readings, and angel numbers.
+  - Tarot (78 cards), crystals and dream symbols.
+  - Place lookup: asterwise_geocode turns a place name into latitude, longitude and timezone.
 
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  DOMAIN 1 — VEDIC ASTROLOGY (sidereal)
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  asterwise_get_natal_chart — full sidereal natal chart (planets, houses, drishti, arudhas, bhava cusps)
-  asterwise_get_divisional_chart — one or all 16 divisional charts (D1–D60) with dignity, vargottama and houses from each varga lagna
-  asterwise_get_chart_strength — Shadbala, Bhavbala, Vimshopaka scores
-  asterwise_get_yogas — classical yoga detection (raja, dhana, mahapurusha, etc.)
-  asterwise_get_doshas — 12 dosha analysis
-  asterwise_get_dasha — 5-level Vimshottari Dasha tree
-  asterwise_get_ashtottari_dasha — Ashtottari 108-year dasha
-  asterwise_get_yogini_dasha — 8-Yogini 36-year dasha
-  asterwise_get_char_dasha — Char Dasha
-  asterwise_get_dasha_transits — dasha-lord transit correlation
-  asterwise_get_gochar — 9-planet Gochar with AVK scores and vedha
-  asterwise_get_transits — ingress and station event tables
-  asterwise_get_tarabala — Tarabala and Chandrabala over 1-31 days with Moon change times
-  asterwise_get_vedic_daily_factors — every Vedic factor for a person on a day, rules named, no weighting
-  asterwise_get_vedic_events — timeline of ingresses, stations, Moon, natal conjunctions, eclipses, dasha changes
-  asterwise_get_vedic_significations — BPHS house and planet significations with stable ids
-  asterwise_get_reference_charts — published test charts with independent reference values
-  asterwise_get_ashtakavarga — bindu matrices, trikona/ekadhipatya reductions
-  asterwise_get_varshaphal — Tajika annual solar return
-  asterwise_get_varshaphal_saham — 10 Tajika Saham sensitive points (Arabic Parts equivalent) for a solar return: Punya/Fortune, Vidya/Education, Yashas/Fame, Mitra/Friends, Mahatmya/Status, Asha/Desires, Karmakarya/Career, Vyapara/Business, Vivaha/Marriage, Santapa/Sorrow
-  asterwise_get_varshaphal_harsha_bala — Harsha Bala positional happiness score (0–20) for all 7 classical planets in the Varsha chart: 4 components × 5 points (Sthana, Swakshetra/Uccha, Pum-Stri, Dina-Ratri)
-  asterwise_get_special_ascendants — Atmakaraka + Ishta Devata
-  asterwise_get_nakshatra_details — 27-nakshatra encyclopaedia
-  asterwise_get_gemstone_recommendations — classical Ratna prescriptions
-  asterwise_get_remedies — mantra, gem, and charity remedies
-  asterwise_get_panchanga — the panchanga day: every tithi, nakshatra, yoga, karana with start/end, sunrise, moonrise, masa, samvat and all timings (Rahu Kaal, Abhijit, Brahma Muhurta, Varjyam, Bhadra ...)
-  asterwise_get_panchanga_calendar — monthly Panchanga calendar with kshaya/vriddhi tithis, masa and Bhadra
-  asterwise_get_muhurta — auspicious windows for 11 activities (exact ISO times, seasonal bans, optional Tarabala/Chandrabala)
-  asterwise_get_choghadiya — 16-segment day Choghadiya
-  asterwise_get_hora — 24-planetary Hora table
-  asterwise_get_rahu_kaal — Rahu Kaal, Gulika Kaal, Yamaganda
-  asterwise_get_tamil_panchanga — Tamil panchanga: Rahu Kalam, Yamagandam, Kuligai, Nalla Neram, Tamil solar month
-  asterwise_get_festival_calendar — Hindu festivals, vrats (Ekadashi, Pradosh, Sankashti ...), sankrantis, eclipses and periods (Adhik Maas, Pitru Paksha, Chaturmas) for a year
-  asterwise_geocode — place name to latitude, longitude and timezone for any tool
-  asterwise_get_kp_chart — KP natal chart with sub-lords
-  asterwise_get_kp_significators — KP house significator chains
-  asterwise_get_kp_ruling_planets — KP ruling planets now or at a given local date and time
-  asterwise_get_lal_kitab_chart — Lal Kitab chart and Rin analysis
-  asterwise_get_lal_kitab_remedies — Lal Kitab totkas
-  asterwise_get_lal_kitab_annual_chart — Lal Kitab annual chart (varshphal) for a year of life
-  asterwise_get_prashna_chart — Prashna (horary) chart
-  asterwise_check_sade_sati — Saturn Sade Sati phases and intensity
-  asterwise_get_compatibility — Ashtakoota Guna Milan matchmaking
-  asterwise_get_dashakoot — 10-koota Dashakoot scoring
-  asterwise_get_porutham — Tamil 10-porutham with Rajju/Vedha vetoes
-  asterwise_get_thirumana_porutham — Tamil 12-porutham
-  asterwise_get_papasamyam — Papasamyam malefic balance
-  asterwise_get_horoscope — AI moon-sign horoscope (daily/weekly/monthly/yearly)
+  How to call the tools:
+  - Birth data: date YYYY-MM-DD, time HH:MM (24-hour local time), latitude and longitude in decimal
+    degrees, and timezone as an IANA name (for example Asia/Kolkata).
+  - If the user gives only a city name, call asterwise_geocode first.
+  - Unknown birth time: leave time out where it is optional; never pass 00:00, which is read as
+    midnight. If a tool requires the time, ask the user instead of guessing.
+  - Vedic tools use the Lahiri ayanamsa unless the user asks for KP, Raman or tropical. Western
+    tools use the tropical zodiac, with Placidus houses by default.
+  - In Porutham matching, a failed Rajju or Vedha check counts as a veto whatever the total score.
+  - Every tool accepts response_format: markdown (readable, the default) or json (structured).
 
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  DOMAIN 2 — WESTERN ASTROLOGY (tropical)
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  asterwise_get_western_natal — tropical natal chart (10 planets, dignities incl. Lilly essential-dignity scores, aspects, elements)
-  asterwise_get_western_aspects — aspect grid from raw longitudes
-  asterwise_get_western_moon_phase — lunar phase for any date
-  asterwise_get_western_moon_calendar — monthly lunar phase calendar
-  asterwise_get_western_transits_daily — daily transits vs natal
-  asterwise_get_western_transits_weekly — 7-day transit window
-  asterwise_get_western_transits_monthly — 30-day transit window
-  asterwise_get_western_synastry — inter-chart aspect grid (two people)
-  asterwise_get_western_composite — midpoint composite chart (method)
-  asterwise_get_western_compatibility — compatibility score 0-100
-  asterwise_get_western_zodiac_compatibility — sign-to-sign affinity (no birth data needed)
-  asterwise_get_western_solar_return — solar return chart for a given year
-  asterwise_get_western_lunar_return — next lunar return chart
-  asterwise_get_western_planetary_return — next return chart for any planet
-  asterwise_get_western_secondary_progressions — day-for-a-year progressed chart
-  asterwise_get_western_solar_arc — Solar Arc Directions
-  asterwise_get_western_void_of_course_moon — void-of-course Moon periods (traditional rule)
-  asterwise_get_western_planetary_hours — 24 planetary hours for a date and place
-  asterwise_get_western_profections — annual profections: house, sign, lord of the year
-  asterwise_get_western_eclipses — solar and lunar eclipses with natal contacts
-  asterwise_get_western_day — one calendar day: planetary hours, void-of-course Moon, Moon sign changes, phase
-  asterwise_get_western_daily_factors — every Western factor for a person on a day, Lilly's rules named, no weighting
-  asterwise_get_western_events — timeline of exact aspects, ingresses, stations, Moon, eclipses over 1-31 days
-  asterwise_get_western_horary — horary chart facts for a question moment (Lilly)
-  asterwise_get_western_significations — Lilly's house and planet significations with stable ids
-
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  DOMAIN 3 — NUMEROLOGY
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  asterwise_get_numerology_profile — full Pythagorean profile (LP, Expression, Soul Urge, etc.)
-  asterwise_get_expression_number — Expression number from name
-  asterwise_get_soul_urge_number — Soul Urge from vowels
-  asterwise_get_personality_number — Personality from consonants
-  asterwise_get_maturity_number — Maturity (LP + Expression)
-  asterwise_get_balance_number — Balance from initials
-  asterwise_get_karmic_lessons — missing digit analysis
-  asterwise_get_personal_cycles — Personal Year, Month, Day
-  asterwise_get_personal_year — Personal Year theme
-  asterwise_get_numerology_compatibility — two-person Life Path comparison
-  asterwise_get_chaldean_numerology — Chaldean letter-value system
-  asterwise_get_lo_shu_grid — Lo Shu magic square from birth digits
-  asterwise_get_name_correction — spelling harmony scoring
-  asterwise_get_lucky_numbers — numerology lucky number set
-  asterwise_get_number_meaning — dictionary entry for 1-9 and master numbers 11, 22, 33
-  asterwise_check_mobile_number — phone number harmony analysis
-  asterwise_check_vehicle_number — vehicle plate digit analysis
-  asterwise_get_business_name_analysis — business name Expression scoring
-  asterwise_get_angel_number_today — today's collective angel number (UTC, a given timezone, or a given date)
-  asterwise_get_angel_number — lookup a specific angel number sequence (111, 444, 999, 1111, etc.)
-  asterwise_get_angel_number_personal — personal angel number from birth date Life Path
-
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  CRYSTALS
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  asterwise_get_crystals — complete crystal database: 54 crystals with Vedic and Western planetary assignments
-  asterwise_get_crystal — single crystal lookup by slug or name
-  asterwise_get_crystal_by_planet — crystals filtered by Vedic planet (Navaratna first)
-  asterwise_get_crystal_recommendations — crystal recommendations by zodiac sign, chakra, or intention
-  asterwise_get_crystal_recommendations_natal — natal chart crystal recommendations from house lordship rules on a computed Vedic natal chart; Lagna lord (Life Stone), 9th lord (Fortune Stone), 5th lord (Lucky Stone), Yogakaraka (supreme benefic); only navaratna and uparatna crystals returned; dangerous combinations flagged in warnings[]
-
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  DREAMS
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  asterwise_get_dream_symbols — search and list dream symbols: Western dream-book, Jungian and Indian dream-text readings
-  asterwise_get_dream_symbol — one dream symbol by slug, name or alias, with its situations and traditions_agree
-  asterwise_interpret_dream — finds the symbols a dream text names (English, word matching, no generated reading)
-
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  DOMAIN 4 — TAROT (78 cards)
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  asterwise_get_tarot_cards — complete 78-card catalogue
-  asterwise_get_tarot_card — single card by slug ID
-  asterwise_get_tarot_major_arcana — 22 Major Arcana
-  asterwise_get_tarot_suit — 14 cards by suit (wands/cups/swords/pentacles)
-  asterwise_get_tarot_card_of_the_day — deterministic daily card (SHA-256 seeded)
-  asterwise_draw_tarot_cards — random draw of N cards (cryptographic randomness)
-  asterwise_get_tarot_three_card_spread — Past/Present/Future spread
-  asterwise_get_tarot_celtic_cross — 10-card Celtic Cross spread
-  asterwise_get_tarot_yes_no — single-card yes/no answer with confidence
-
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  RULES
-  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  Vedic tools: always use lahiri ayanamsa unless user specifies kp, raman, or tropical.
-  Western tools: always tropical zodiac. house_system defaults to placidus.
-  Matchmaking: check Rajju and Vedha vetoes first. A failed veto overrides Guna score regardless of total.
-  Birth data format: date=YYYY-MM-DD, time=HH:MM (24h local), lat/lon decimal degrees, timezone=IANA string.
-  If user gives a city name only: call asterwise_geocode for its latitude, longitude and timezone.
-  Unknown birth time: omit time where it is optional (never pass '00:00', which is read as midnight). Tools that need the exact time mark time as required: ask the user instead of guessing.
-  All tools support response_format=json (structured) or response_format=markdown (human-readable).
+  Results follow traditional astrology, numerology and tarot texts. They are not scientific
+  predictions and are not medical, legal or financial advice.
   """,
     lifespan=lifespan,
 )

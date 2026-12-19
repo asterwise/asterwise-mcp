@@ -53,7 +53,7 @@ SECTION: DO NOT CONFUSE WITH
 asterwise_get_panchanga — one day with all timings.
 asterwise_get_festival_calendar — festivals and vrats rather than daily limbs."""
 
-MUHURTA = """Finds auspicious time windows for an activity between two dates (up to a year) at a location, with exact ISO start and end times. Activities: marriage, griha_pravesh, business, travel, naming_ceremony, vehicle_purchase, property_purchase, mundan, annaprashan, upanayana, vidyarambha. Applies each activity's nakshatra, tithi and weekday rules, seasonal bans (Chaturmas, Adhik Maas, Pitru Paksha, Kharmas, Holashtak, Guru/Shukra asta, Panchaka), and avoids Rahu Kaal, Yamaganda, Gulika, Durmuhurta, Varjyam and Bhadra; scores 0-100 with reasons, and excluded_minutes explains an empty result.
+MUHURTA = """Finds auspicious dates and times (muhurta) for an activity such as a wedding, house-warming, new business or travel, between two dates at one place. It follows the traditional rules for that activity (nakshatra, tithi, weekday and seasons such as Chaturmas and Pitru Paksha), avoids periods such as Rahu Kaal, and returns the best windows with exact start and end times, a 0-100 score and the reasons. If nothing qualifies, it says which rules ruled the time out.
 
 SECTION: WHAT THIS TOOL COVERS
 The range is cut at every change of tithi, nakshatra, yoga, karana, lagna, sunrise and sunset and at the edges of Rahu Kaal, Yamaganda, Gulika, Durmuhurta, Varjyam and Bhadra. A moment is ruled out when the season bars the activity (Chaturmas, Adhik Maas, Pitru Paksha, Kharmas, Holashtak, Guru or Shukra asta, Panchaka — per activity), when its nakshatra, tithi or weekday is not one the activity allows (e.g. no Pushya, Tuesday, Saturday or Rikta tithi for marriage), or when it falls in an inauspicious period. Survivors are scored 0-100 with reasons and cautions; excluded_minutes says why the rest was ruled out (so an empty result in Chaturmas is explained). Participants add Tarabala and Chandrabala.
@@ -63,7 +63,7 @@ BEFORE: asterwise_geocode — when you only have a place name.
 AFTER: asterwise_get_panchanga — full timings for a chosen window's day.
 
 SECTION: INPUT CONTRACT
-request.activity (enum above), request.from_date and request.to_date (YYYY-MM-DD, at most 366 days apart), request.lat, request.lon, request.timezone (IANA). Optional: top_n (1-50, default 5), max_windows_per_day (default 1, so results spread across dates), participants (up to two, each with nakshatra and optional moon_rashi, or birth_date, birth_time, birth_lat, birth_lon, birth_timezone).
+request.activity (marriage, griha_pravesh, business, travel, naming_ceremony, vehicle_purchase, property_purchase, mundan, annaprashan, upanayana or vidyarambha), request.from_date and request.to_date (YYYY-MM-DD, at most 366 days apart), request.lat, request.lon and request.timezone (IANA name). Optional: top_n (1-50, default 5), max_windows_per_day (default 1) and participants (up to two people, by birth nakshatra or birth details) to suit the result to them.
 
 SECTION: OUTPUT CONTRACT
 data.criteria: nakshatras, tithis, weekdays, preferred_lagnas, avoided_seasons, avoided_periods, daytime_only.
@@ -74,8 +74,8 @@ SECTION: ERROR CONTRACT
 INVALID_PARAMS (local): unknown activity, bad dates, range over 366 days, participant without nakshatra or birth details. INTERNAL_ERROR: upstream failure.
 
 SECTION: DO NOT CONFUSE WITH
-asterwise_get_choghadiya — the sixteen slots of one day, not a ranked search.
-asterwise_get_panchanga — one day's limbs and timings."""
+asterwise_get_choghadiya — the sixteen time slots of one day, not a search across dates.
+asterwise_get_panchanga — one day's panchanga and timings."""
 
 FESTIVAL_CALENDAR = """Hindu festivals, vrats, sankrantis, eclipses and periods for a year at a location. Each lunar festival is fixed by its lunar month (amanta, with Adhik months found from new moons and sankrantis), its tithi, and the part of the day the tithi must hold (sunrise, forenoon, Madhyahna, Aparahna, Pradosh, Nishita, moonrise), with the classical tie-breaks when a tithi spans two days, Bhadra rules for Holika Dahan and Raksha Bandhan, and the Smarta Ekadashi rule. Checked against published panchang dates (New Delhi).
 
