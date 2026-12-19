@@ -23,7 +23,7 @@ TIME_REQUIRED = {
     "asterwise_get_dasha_transits", "asterwise_get_gemstone_recommendations",
     "asterwise_get_ghat_chakra", "asterwise_get_gochar", "asterwise_get_kp_chart",
     "asterwise_get_kp_significators", "asterwise_get_nakshatra_prediction",
-    "asterwise_get_pitra_dosha", "asterwise_get_remedies", "asterwise_get_special_ascendants",
+    "asterwise_get_pitra_dosha", "asterwise_get_remedies", "asterwise_get_atmakaraka_ishta_devata",
     "asterwise_get_varshaphal", "asterwise_get_varshaphal_harsha_bala",
     "asterwise_get_varshaphal_saham",
 }

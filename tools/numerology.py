@@ -57,7 +57,7 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(
         name="asterwise_get_numerology_compatibility",
         title="Numerology Compatibility",
-        description=compact_description("asterwise_get_numerology_compatibility", "Compares two people by numerology, using each person's Life Path number (Pythagorean system) from their birth date. It gives a compatibility score, a short reading, strengths, challenges and advice.\n\nSECTION: WHAT THIS TOOL COVERS\nPairwise numerology only — no charts, rashis, or kootas. Outputs discrete compatibility_score 1..10 with textual bands. It does not run asterwise_get_compatibility (Jyotish matchmaking) or regional porutham tools.\n\nSECTION: WORKFLOW\nBEFORE: RECOMMENDED — asterwise_get_numerology_profile per person — sanity-check Life Paths before comparing.\nAFTER: None.\n\nSECTION: INPUT CONTRACT\nperson1_name, person1_date, person2_name and person2_date (dates as YYYY-MM-DD). Both names are required, but only the birth dates change the score.\n\nSECTION: OUTPUT CONTRACT\ndata.life_path_1 (int)\ndata.life_path_2 (int)\ndata.compatibility_score (int — 1 through 10)\ndata.compatibility_level (string — 'Excellent', 'Good', 'Average', or 'Challenging')\ndata.interpretation (string)\ndata.strengths[] (string array)\ndata.challenges[] (string array)\ndata.advice (string)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. Both modes return identical underlying data — no fields are added, removed, or filtered by either mode.\n\nSECTION: COMPUTE CLASS\nMEDIUM_COMPUTE\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  None — all validation is upstream.\n\nINVALID_PARAMS (upstream):\n  — None — upstream rejection surfaces as MCP INTERNAL_ERROR at the tool layer.\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — For Vedic matching, use asterwise_get_compatibility instead.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_compatibility — Vedic astrology marriage matching (Guna Milan), not numerology.\nasterwise_get_numerology_profile — one person's numerology profile."),
+        description=compact_description("asterwise_get_numerology_compatibility", "Compares two people by numerology, using each person's Life Path number (Pythagorean system) from their birth date. It gives a compatibility score, a short reading, strengths, challenges and advice.\n\nSECTION: WHAT THIS TOOL COVERS\nPairwise numerology only — no charts, rashis, or kootas. Outputs discrete compatibility_score 1..10 with textual bands. It does not run asterwise_get_compatibility (Jyotish matchmaking) or regional porutham tools.\n\nSECTION: WORKFLOW\nBEFORE: RECOMMENDED — asterwise_get_numerology_profile per person — sanity-check Life Paths before comparing.\nAFTER: None.\n\nSECTION: INPUT CONTRACT\nperson1_date and person2_date: the two birth dates (YYYY-MM-DD). No names are needed; the score comes only from the two dates.\n\nSECTION: OUTPUT CONTRACT\ndata.life_path_1 (int)\ndata.life_path_2 (int)\ndata.compatibility_score (int — 1 through 10)\ndata.compatibility_level (string — 'Excellent', 'Good', 'Average', or 'Challenging')\ndata.interpretation (string)\ndata.strengths[] (string array)\ndata.challenges[] (string array)\ndata.advice (string)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. Both modes return identical underlying data — no fields are added, removed, or filtered by either mode.\n\nSECTION: COMPUTE CLASS\nMEDIUM_COMPUTE\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  None — all validation is upstream.\n\nINVALID_PARAMS (upstream):\n  — None — upstream rejection surfaces as MCP INTERNAL_ERROR at the tool layer.\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — For Vedic matching, use asterwise_get_compatibility instead.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_compatibility — Vedic astrology marriage matching (Guna Milan), not numerology.\nasterwise_get_numerology_profile — one person's numerology profile."),
         annotations=mcp_types.ToolAnnotations(
             readOnlyHint=True,
             destructiveHint=False,
@@ -67,19 +67,23 @@ def register(mcp: FastMCP) -> None:
     )
     async def asterwise_get_numerology_compatibility(
         ctx: Context,
-        person1_name: str,
         person1_date: str,
-        person2_name: str,
         person2_date: str,
+        person1_name: str | None = None,
+        person2_name: str | None = None,
         response_format: ResponseFormat = ResponseFormat.MARKDOWN
     ) -> str:
         """Two-person numerology compatibility."""
+        # Names are accepted so older calls keep working, but never sent: the
+        # score uses only the birth dates, and the API wants a name field, so
+        # fixed labels stand in for them.
+        del person1_name, person2_name
         async with tool_guard("asterwise_get_numerology_compatibility"):
             api_key = await require_api_key(ctx)
             body = {
-                "person1_name": person1_name,
+                "person1_name": "Person 1",
                 "person1_date": person1_date,
-                "person2_name": person2_name,
+                "person2_name": "Person 2",
                 "person2_date": person2_date,
             }
             data = await get_client().post("/v1/numerology/compatibility", api_key, body)
