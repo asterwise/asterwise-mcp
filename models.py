@@ -311,11 +311,11 @@ class MuhurtaActivity(str, Enum):
 
 
 class MuhurtaParticipantInput(BaseModel):
-    """A person whose Tarabala and Chandrabala must be favourable (e.g. bride or groom)."""
+    """A person the chosen time should suit; their Tarabala and Chandrabala are checked."""
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
-    label: str | None = Field(default=None, description="Name shown in the output, e.g. 'Bride'.")
+    label: str | None = Field(default=None, description="Name shown in the output, e.g. 'Person 1'.")
     nakshatra: str | None = Field(
         default=None, description="Janma nakshatra name, e.g. 'Rohini'. Or give the birth fields instead."
     )

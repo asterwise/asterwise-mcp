@@ -633,7 +633,8 @@ mcp = FastMCP(
     moon-sign horoscopes.
   - Panchanga and timing: daily and monthly panchanga, Rahu Kaal, choghadiya, hora, muhurta search,
     Tamil panchanga and the Hindu festival calendar.
-  - Marriage matching: Ashtakoota (Guna Milan), Dashakoot, Porutham, Thirumana Porutham and Papa Samyam.
+  - Kundli matching for couples: Ashtakoota (Guna Milan), Dashakoot, Porutham, Thirumana Porutham and
+    Papa Samyam.
   - Western astrology (tropical): natal charts, aspects, transits, synastry, composite charts,
     returns, progressions, solar arc, horary, eclipses, moon phases and planetary hours.
   - Numerology: Pythagorean and Chaldean numbers, personal cycles, compatibility, name, mobile,
@@ -649,12 +650,12 @@ mcp = FastMCP(
     midnight. If a tool requires the time, ask the user instead of guessing.
   - Vedic tools use the Lahiri ayanamsa unless the user asks for KP, Raman or tropical. Western
     tools use the tropical zodiac, with Placidus houses by default.
-  - In Porutham matching, a failed Rajju or Vedha check counts as a veto whatever the total score.
   - Every tool accepts response_format: markdown (readable, the default) or json (structured).
 
-  Results follow traditional astrology, numerology and tarot texts. They are not scientific
-  predictions and are not medical, legal or financial advice.
-  """,
+  Results follow traditional astrology, numerology and tarot texts. Present them as traditional
+  guidance for the user to weigh, not as scientific predictions or as medical, legal or financial
+  advice.
+""",
     lifespan=lifespan,
 )
 
