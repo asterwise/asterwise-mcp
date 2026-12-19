@@ -260,12 +260,12 @@ for _tool in (
 # "today" there is the UTC date.
 TOOL_PARAM_DESCRIPTIONS.update({
     ("asterwise_get_numerology_compatibility", "person1_name"): (
-        "First person's full name. The API requires it, but it does not change the "
-        "score: compatibility compares the two Life Path numbers from the birth dates."
+        "Not used: compatibility depends only on the two birth dates. Omit it; "
+        "it is accepted only so older calls keep working."
     ),
     ("asterwise_get_numerology_compatibility", "person2_name"): (
-        "Second person's full name. The API requires it, but it does not change the "
-        "score: compatibility compares the two Life Path numbers from the birth dates."
+        "Not used: compatibility depends only on the two birth dates. Omit it; "
+        "it is accepted only so older calls keep working."
     ),
     ("asterwise_get_personal_year", "name"): (
         "Not used: the personal year depends only on the birth date. Omit it; "

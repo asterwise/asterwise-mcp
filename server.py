@@ -16,6 +16,7 @@ from typing import Any, AsyncIterator
 import httpx
 from dotenv import load_dotenv
 from fastmcp import FastMCP
+from fastmcp.server.middleware import Middleware
 from starlette.datastructures import Headers
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response
@@ -656,6 +657,24 @@ mcp = FastMCP(
   """,
     lifespan=lifespan,
 )
+
+# Tools whose name changed. The old name still answers for 30 days but is not
+# listed. Remove an entry after its date.
+RENAMED_TOOLS: dict[str, str] = {
+    # until 2027-01-19: "special ascendants" did not describe what the tool returns
+    "asterwise_get_special_ascendants": "asterwise_get_atmakaraka_ishta_devata",
+}
+
+
+class _RenamedToolMiddleware(Middleware):
+    async def on_call_tool(self, context, call_next):
+        new_name = RENAMED_TOOLS.get(context.message.name)
+        if new_name:
+            context = context.copy(message=context.message.model_copy(update={"name": new_name}))
+        return await call_next(context)
+
+
+mcp.add_middleware(_RenamedToolMiddleware())
 
 
 def _register_tools() -> None:
