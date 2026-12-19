@@ -53,7 +53,7 @@ SECTION: DO NOT CONFUSE WITH
 asterwise_get_panchanga — one day with all timings.
 asterwise_get_festival_calendar — festivals and vrats rather than daily limbs."""
 
-MUHURTA = """Finds auspicious dates and times (muhurta) for an activity such as a wedding, house-warming, new business or travel, between two dates at one place. It follows the traditional rules for that activity (nakshatra, tithi, weekday and seasons such as Chaturmas and Pitru Paksha), avoids periods such as Rahu Kaal, and returns the best windows with exact start and end times, a 0-100 score and the reasons. If nothing qualifies, it says which rules ruled the time out.
+MUHURTA = """Finds traditionally auspicious dates and times (muhurta) for an event such as a wedding, house-warming or journey, between two dates at one place. It applies the traditional rules for that event (nakshatra, tithi, weekday, season and periods such as Rahu Kaal) and returns the best time windows with start and end times, a 0-100 score and the reasons, or the rules that ruled every time out. It reports the traditional timing; the choice of date stays with the user.
 
 SECTION: WHAT THIS TOOL COVERS
 The range is cut at every change of tithi, nakshatra, yoga, karana, lagna, sunrise and sunset and at the edges of Rahu Kaal, Yamaganda, Gulika, Durmuhurta, Varjyam and Bhadra. A moment is ruled out when the season bars the activity (Chaturmas, Adhik Maas, Pitru Paksha, Kharmas, Holashtak, Guru or Shukra asta, Panchaka — per activity), when its nakshatra, tithi or weekday is not one the activity allows (e.g. no Pushya, Tuesday, Saturday or Rikta tithi for marriage), or when it falls in an inauspicious period. Survivors are scored 0-100 with reasons and cautions; excluded_minutes says why the rest was ruled out (so an empty result in Chaturmas is explained). Participants add Tarabala and Chandrabala.
@@ -63,7 +63,7 @@ BEFORE: asterwise_geocode — when you only have a place name.
 AFTER: asterwise_get_panchanga — full timings for a chosen window's day.
 
 SECTION: INPUT CONTRACT
-request.activity (marriage, griha_pravesh, business, travel, naming_ceremony, vehicle_purchase, property_purchase, mundan, annaprashan, upanayana or vidyarambha), request.from_date and request.to_date (YYYY-MM-DD, at most 366 days apart), request.lat, request.lon and request.timezone (IANA name). Optional: top_n (1-50, default 5), max_windows_per_day (default 1) and participants (up to two people, by birth nakshatra or birth details) to suit the result to them.
+request.activity (the event, one of the listed values), request.from_date and request.to_date (YYYY-MM-DD, at most 366 days apart), request.lat, request.lon and request.timezone (IANA name). Optional: top_n (1-50, default 5), max_windows_per_day (default 1) and participants (up to two people the date should suit, by birth nakshatra or birth details).
 
 SECTION: OUTPUT CONTRACT
 data.criteria: nakshatras, tithis, weekdays, preferred_lagnas, avoided_seasons, avoided_periods, daytime_only.
