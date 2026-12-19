@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastmcp import Context, FastMCP
 import mcp.types as mcp_types
 
@@ -21,6 +23,87 @@ _VALID_PLANETS = frozenset({
     "Sun", "Moon", "Mercury", "Venus", "Mars",
     "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"
 })
+
+
+def _words(items: Any) -> str:
+    return ", ".join(str(x) for x in items) if isinstance(items, list) else str(items or "")
+
+
+def _card_md(heading: str, item: dict[str, Any]) -> list[str]:
+    """One drawn card as a short block: the reading first, then the card's facts.
+    Every field is shown; only the layout changes."""
+    card = item.get("card") if isinstance(item.get("card"), dict) else {}
+    reversed_ = bool(item.get("is_reversed"))
+    name = card.get("name") or item.get("card") or "—"
+    lines = [f"### {heading}{name}" + (" (reversed)" if reversed_ else " (upright)"), ""]
+    if item.get("position_meaning"):
+        lines.append(f"- Position: {item['position_meaning']}")
+    if item.get("active_meaning"):
+        lines.append(f"- Reading: {item['active_meaning']}")
+    if item.get("active_keywords"):
+        lines.append(f"- Keywords: {_words(item['active_keywords'])}")
+    facts = [str(x) for x in (
+        f"{card['arcana_type']} arcana" if card.get("arcana_type") else None,
+        card.get("suit"),
+        f"number {card['number']}" if card.get("number") is not None else None,
+        f"element {card['element']}" if card.get("element") else None,
+        card.get("astrology_correspondence"),
+        f"yes/no lean: {card['yes_no']}" if card.get("yes_no") else None,
+    ) if x]
+    if facts:
+        lines.append(f"- Card: {'; '.join(facts)}")
+    if card.get("description"):
+        lines.append(f"- Image: {card['description']}")
+    other, other_kw = ("upright_meaning", "keywords_upright") if reversed_ else ("reversed_meaning", "keywords_reversed")
+    if card.get(other):
+        side = "upright" if reversed_ else "reversed"
+        kw = f" (keywords: {_words(card[other_kw])})" if card.get(other_kw) else ""
+        lines.append(f"- If {side}: {card[other]}{kw}")
+    shown = {"card", "is_reversed", "position", "position_meaning", "active_meaning", "active_keywords"}
+    rest = {k: v for k, v in item.items() if k not in shown and v not in (None, "", [], {})}
+    card_rest = {k: v for k, v in card.items() if k not in {
+        "id", "name", "arcana_type", "suit", "number", "element", "astrology_correspondence", "yes_no",
+        "description", "upright_meaning", "reversed_meaning", "keywords_upright", "keywords_reversed",
+    } and v not in (None, "", [], {})}
+    for k, v in {**rest, **card_rest}.items():
+        lines.append(f"- {k.replace('_', ' ')}: {_words(v)}")
+    lines.append("")
+    return lines
+
+
+def _spread_md(title: str):
+    """Markdown for spreads, draws and yes/no answers: one block per card."""
+    def render(payload: dict[str, Any]) -> str:
+        data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+        if not isinstance(data, dict):
+            return structured_markdown(title, payload)
+        lines = [f"## {title}", ""]
+        if data.get("question"):
+            lines += [f"Question: {data['question']}", ""]
+        if data.get("answer"):
+            conf = f" ({data['confidence']})" if data.get("confidence") else ""
+            lines += [f"**Answer: {str(data['answer']).capitalize()}{conf}**", ""]
+        used = {"question", "answer", "confidence", "positions", "cards", "spread_type", "count", "allow_reversed"}
+        if isinstance(data.get("positions"), list):
+            for item in data["positions"]:
+                if isinstance(item, dict):
+                    pos = str(item.get("position") or "").replace("_", " ").capitalize()
+                    lines += _card_md(f"{pos}: " if pos else "", item)
+        elif isinstance(data.get("cards"), list):
+            for n, item in enumerate(data["cards"], 1):
+                if isinstance(item, dict):
+                    lines += _card_md(f"Card {n}: ", item)
+        elif isinstance(data.get("card"), dict):
+            one = ("card", "is_reversed", "position_meaning", "active_meaning", "active_keywords")
+            used |= set(one)
+            lines += _card_md("", {k: data[k] for k in one if k in data})
+        else:
+            return structured_markdown(title, payload)
+        rest = {k: v for k, v in data.items() if k not in used and v not in (None, "", [], {})}
+        if rest:
+            lines.append(structured_markdown("Details", rest))
+        return "\n".join(lines).rstrip() + "\n"
+    return render
 
 
 def register(mcp: FastMCP) -> None:
@@ -409,7 +492,7 @@ def register(mcp: FastMCP) -> None:
             )
             return format_tool_result(
                 data, response_format,
-                lambda d: structured_markdown(f"Tarot draw ({count} cards)", d),
+                _spread_md(f"Tarot draw ({count} cards)"),
             )
     @mcp.tool(
         name="asterwise_get_tarot_three_card_spread",
@@ -477,7 +560,7 @@ def register(mcp: FastMCP) -> None:
             )
             return format_tool_result(
                 data, response_format,
-                lambda d: structured_markdown("Three-card spread", d),
+                _spread_md("Three-card spread"),
             )
     @mcp.tool(
         name="asterwise_get_tarot_celtic_cross",
@@ -553,7 +636,7 @@ def register(mcp: FastMCP) -> None:
             )
             return format_tool_result(
                 data, response_format,
-                lambda d: structured_markdown("Celtic Cross spread", d),
+                _spread_md("Celtic Cross spread"),
             )
     @mcp.tool(
         name="asterwise_get_tarot_yes_no",
@@ -625,5 +708,5 @@ def register(mcp: FastMCP) -> None:
             )
             return format_tool_result(
                 data, response_format,
-                lambda d: structured_markdown("Yes/No reading", d),
+                _spread_md("Yes/No reading"),
             )
