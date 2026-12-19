@@ -191,10 +191,10 @@ SECTION: INPUT CONTRACT
 query: place name, at least 2 characters (required). limit: 1-10 (default 5). country: optional ISO 3166 alpha-2 code.
 
 SECTION: OUTPUT CONTRACT
-data.query, data.count, data.ambiguous, data.tip (when ambiguous), data.results[]: label, city, state, country, latitude, longitude, timezone, place_id.
+data.query, data.count, data.ambiguous, data.tip (when ambiguous), data.attribution (the credit for the place and time zone data), data.results[]: label, city, state, country, latitude, longitude, timezone, place_id ('gn:' for a GeoNames place, 'osm:' for an OpenStreetMap place).
 
 SECTION: ERROR CONTRACT
-INTERNAL_ERROR: no match (city_not_found) or upstream failure.
+INTERNAL_ERROR: no match (city_not_found), or the place list could not be read.
 
 SECTION: DO NOT CONFUSE WITH
 None — this is the only place-lookup tool."""
