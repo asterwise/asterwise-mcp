@@ -53,10 +53,11 @@
       Arjun Mehta (1985-11-12, 06:45, 19.0760,
       72.8777) and Sofia Rossi (1990-06-21, 15:30,
       41.9028, 12.4964), both Lahiri ayanamsa.
-      Does the match pass the Rajju hard veto?
-      Answer True or False.
+      Both Moons share a Rajju group. Which classical
+      exception sets that Rajju aside? Answer with the
+      code in classical_vetoes.exception.
     </question>
-    <answer>False</answer>
+    <answer>same_sign_lord</answer>
   </qa_pair>
 
   <qa_pair>
