@@ -181,7 +181,7 @@ asterwise_get_chart_strength — varga-based strength scores, not placements."""
 GEOCODE = """Turns a place name into latitude, longitude and IANA timezone for the other tools, which all take lat, lon and timezone.
 
 SECTION: WHAT THIS TOOL COVERS
-Searches OpenStreetMap (Nominatim) place names and returns up to `limit` matches, each with a label, city, state, country, latitude, longitude and timezone. Repeat matches for one place (same city, state and country within 5 km) are listed once. When several places share a name, ambiguous is true: pick one, or narrow with a comma ('Fatehabad, Haryana') or country ('in', 'us').
+Searches Asterwise's own world place list (GeoNames and OpenStreetMap, about 7 million places, refreshed monthly) and returns up to `limit` matches, each with a label, city, state, country, latitude, longitude and timezone. Repeat matches for one place (same city, state and country within 5 km) are listed once. When several places share a name, ambiguous is true: pick one, or narrow with a comma ('Fatehabad, Haryana') or country ('in', 'us').
 
 SECTION: WORKFLOW
 BEFORE: None.
@@ -191,10 +191,10 @@ SECTION: INPUT CONTRACT
 query: place name, at least 2 characters (required). limit: 1-10 (default 5). country: optional ISO 3166 alpha-2 code.
 
 SECTION: OUTPUT CONTRACT
-data.query, data.count, data.ambiguous, data.tip (when ambiguous), data.results[]: label, city, state, country, latitude, longitude, timezone, place_id.
+data.query, data.count, data.ambiguous, data.tip (when ambiguous), data.attribution (the credit for the place and time zone data), data.results[]: label, city, state, country, latitude, longitude, timezone, place_id ('gn:' for a GeoNames place, 'osm:' for an OpenStreetMap place).
 
 SECTION: ERROR CONTRACT
-INTERNAL_ERROR: no match (city_not_found) or upstream failure.
+INTERNAL_ERROR: no match (city_not_found), or the place list could not be read.
 
 SECTION: DO NOT CONFUSE WITH
 None — this is the only place-lookup tool."""

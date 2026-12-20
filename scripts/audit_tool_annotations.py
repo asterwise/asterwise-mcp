@@ -19,8 +19,8 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
-# Tools that reach an outside service: asterwise_geocode looks place names up in
-# OpenStreetMap (Nominatim).
+# Tools over an open-ended world: asterwise_geocode looks free text up among about
+# 7 million public place names (GeoNames and OpenStreetMap).
 OPEN_WORLD_TOOLS = frozenset({"asterwise_geocode"})
 
 
