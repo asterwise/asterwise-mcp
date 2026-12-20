@@ -1,0 +1,15 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "asterwise",
+  "version": "1.0.1",
+  "description": "Vedic and Western astrology from the user's birth details through Asterwise's hosted MCP server: birth charts, dashas, kundli matching, panchanga and muhurta, numerology and tarot. Every tool is read-only; sign in with an Asterwise account (free plan available).",
+  "author": {
+    "name": "Asterwise Labs Private Limited",
+    "email": "support@asterwise.com",
+    "url": "https://asterwise.com"
+  },
+  "homepage": "https://asterwise.com/mcp/",
+  "repository": "https://github.com/asterwise/asterwise-mcp",
+  "license": "MIT",
+  "keywords": ["astrology", "vedic-astrology", "kundli", "panchang", "numerology", "tarot", "mcp"]
+}
