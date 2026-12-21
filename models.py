@@ -60,7 +60,7 @@ class BirthData(BaseModel):
         default=None,
         description=(
             "Birth time HH:MM (24h), e.g. '06:45'. Omit if unknown (a sunrise chart is "
-            "used and birth_time_provided=false); never pass '00:00' for unknown."
+            "used and birth_time_provided=false); '00:00' is read as midnight, not as unknown."
         ),
         pattern=r"^\d{2}:\d{2}$",
     )
@@ -149,8 +149,7 @@ class TimedBirthData(BirthData):
         ...,
         description=(
             "Birth time HH:MM (24h), e.g. '06:45'. Required: this tool has no sunrise "
-            "fallback. If the user doesn't know it, say so rather than guessing; never "
-            "pass '00:00' for unknown."
+            "fallback. '00:00' is read as midnight, not as an unknown time."
         ),
         pattern=r"^\d{2}:\d{2}$",
     )
