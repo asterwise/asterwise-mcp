@@ -19,7 +19,6 @@ from runtime import (
     structured_markdown,
 )
 
-_RO = mcp_types.ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 def _fmt(compute: str, local: str, upstream: str | None) -> str:
     """Response format, compute class and error contract for one tool."""
     errors = f"INVALID_PARAMS (local): {local}\n"
@@ -53,7 +52,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\ndata.natal — moon_nakshatra, moon_sign\ndata.moon_nakshatras[] — index, name, start, end, start_utc, end_utc, tarabala {count_from_birth, tara_number, name, meaning, is_favorable}\n"
             "data.moon_signs[] — name, start, end, chandrabala {moon_house_from_natal, is_favorable, is_ashtama}\ndata.rules — the rules in plain words\ndata.birth_time_provided\n\n" + _RANGE_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_nakshatra_prediction — a one-day prediction, not timed spans.\nasterwise_get_gochar — all planets from the Moon, not the Moon's own tara."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Tarabala and Chandrabala", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_tarabala(
         ctx: Context, birth: BirthData, response_format: ResponseFormat = ResponseFormat.MARKDOWN,
@@ -90,7 +89,7 @@ def register(mcp: FastMCP) -> None:
             "verdict_rule, rule_source, significations[] (ids from asterwise_get_vedic_significations), time{kind, start, end, at_utc}, depends_on_birth_time\n"
             "data.frames{}, data.counts{}, data.natal{}, data.birth_time_provided, data.instant_utc\n\n" + _DAY_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_gochar — the transit section only, with interpretations.\nasterwise_get_horoscope — AI-written text, not factors."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Vedic Daily Factors", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_vedic_daily_factors(
         ctx: Context, birth: BirthData, response_format: ResponseFormat = ResponseFormat.MARKDOWN,
@@ -126,7 +125,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\ndata.events[] — kind (ingress|station|moon_nakshatra|moon_sign|natal_conjunction|eclipse|moon_phase|dasha_change), planet, title, time_utc, time_local, "
             "time_precision (second|day), detail{}, verdict, verdict_rule, rule_source, significations[], depends_on_birth_time\ndata.kinds{}, data.range_start_utc, data.range_end_utc\n\n" + _RANGE_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_transits — ingresses and stations for everyone, nothing personal.\nasterwise_get_dasha — the whole dasha tree."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Vedic Events (date range)", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_vedic_events(
         ctx: Context, birth: BirthData, response_format: ResponseFormat = ResponseFormat.MARKDOWN,
@@ -159,7 +158,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\ndata.domains[] — id, label\ndata.houses[] — house, id, name, significations[] {id, label, domain, source, deprecated, replaced_by}\n"
             "data.planets[] — planet, id, significations[]\ndata.version, data.source, data.id_policy\n\n" + _LOOKUP_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_western_significations — Lilly's list for the Western track.\nasterwise_get_planet_nature — a planet's nature in one chart."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Vedic Significations (BPHS)", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_vedic_significations(ctx: Context, response_format: ResponseFormat = ResponseFormat.MARKDOWN) -> str:
         """BPHS significations list."""
@@ -183,7 +182,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\ndata.charts[] — id, covers, input{}, expected{utc, local_time_status, ayanamsa_true, planets{}, ascendant{}}, reference_source, tolerance{}\n"
             "data.how_to_use, data.harness\n\n" + _LOOKUP_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_natal_chart — computes a chart; this lists charts to check it against."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Reference Charts", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_reference_charts(ctx: Context, response_format: ResponseFormat = ResponseFormat.MARKDOWN) -> str:
         """Published reference charts."""

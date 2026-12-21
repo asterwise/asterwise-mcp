@@ -36,6 +36,7 @@ def register(mcp: FastMCP) -> None:
         title="Tamil Panchanga",
         description=compact_description("asterwise_get_tamil_panchanga", texts.TAMIL_PANCHANGA),
         annotations=mcp_types.ToolAnnotations(
+            title="Tamil Panchanga",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
@@ -73,6 +74,7 @@ def register(mcp: FastMCP) -> None:
         title="Festival Calendar",
         description=compact_description("asterwise_get_festival_calendar", texts.FESTIVAL_CALENDAR),
         annotations=mcp_types.ToolAnnotations(
+            title="Festival Calendar",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
@@ -123,6 +125,7 @@ def register(mcp: FastMCP) -> None:
         # (Nominatim), an outside service over open-ended public place names.
         # Every other tool computes from its inputs and Asterwise's own data.
         annotations=mcp_types.ToolAnnotations(
+            title="Geocode a place",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,

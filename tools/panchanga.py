@@ -59,6 +59,7 @@ def register(mcp: FastMCP) -> None:
         title="Panchanga",
         description=compact_description("asterwise_get_panchanga", texts.PANCHANGA),
         annotations=mcp_types.ToolAnnotations(
+            title="Panchanga",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
@@ -90,6 +91,7 @@ def register(mcp: FastMCP) -> None:
         title="Choghadiya",
         description=compact_description("asterwise_get_choghadiya", "Splits a solar day into sixteen Choghadiya segments from sunrise/sunset at a location and labels each slot's quality, ruler, and local clock bounds.\n\nSECTION: WHAT THIS TOOL COVERS\nComputes eight day and eight night Choghadiya periods with type (auspicious, highly auspicious, inauspicious), ruling planet, suitability text, is_current flags, and the classical Vaar Vela / Kaal Vela / Kaal Ratri labels to avoid. Boundaries follow actual sunrise/sunset for the timezone, so DST is implicit. It does not rank multi-day windows for named activities (asterwise_get_muhurta) or return full Panchanga limbs (asterwise_get_panchanga).\n\nSECTION: WORKFLOW\nBEFORE: None — this tool is standalone.\nAFTER: asterwise_get_rahu_kaal — optional inauspicious band overlay for the same date.\n\nSECTION: INPUT CONTRACT\nLocationInput enforces YYYY-MM-DD date and lat/lon ranges locally. All parameters are defined in the tool schema.\n\nSECTION: OUTPUT CONTRACT\ndata.date (string)\ndata.sunrise (string — HH:MM local), sunrise_at / sunrise_utc (ISO 8601 with date; the same for sunset and every start/end below as start_at / start_utc)\ndata.status (ok | no_sunrise — polar latitudes answer with null windows, not an error)\ndata.sunset (string — HH:MM local)\ndata.day_choghadiya[] — eight objects:\n  period (int — 1–8)\n  name (string)\n  type (string — 'auspicious', 'highly auspicious', or 'inauspicious')\n  ruling_planet (string)\n  suitable_for (string)\n  start (string — HH:MM local)\n  end (string — HH:MM local)\n  is_current (bool)\n  vela[] (string array — barred ardha-prahara labels on the slot: 'Vaar Vela' (day and night), 'Kaal Vela' (day) or 'Kaal Ratri' (night); empty when none)\ndata.night_choghadiya[] — eight objects with the same fields\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. Both modes return identical underlying data — no fields are added, removed, or filtered by either mode.\n\nSECTION: COMPUTE CLASS\nFAST_LOOKUP\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  — Invalid LocationInput date or coordinates → MCP INVALID_PARAMS\n\nINVALID_PARAMS (upstream):\n  — None — upstream rejection surfaces as MCP INTERNAL_ERROR at the tool layer.\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — Slots track sunrise/sunset, not fixed civil slices.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_hora — twenty-four planetary horas, not sixteen Choghadiya.\nasterwise_get_muhurta — scored windows across a date range for named activities."),
         annotations=mcp_types.ToolAnnotations(
+            title="Choghadiya",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
@@ -121,6 +123,7 @@ def register(mcp: FastMCP) -> None:
         title="Hora",
         description=compact_description("asterwise_get_hora", "Builds the twenty-four planetary Horas between successive sunrises for a location date and tags each hour with ruler, quality text, and whether it is current.\n\nSECTION: WHAT THIS TOOL COVERS\nClassical hora muhurta: sequence restarts from the weekday lord, spans day and night until next sunrise, and exposes start/end in local time. It is not a natal divisional chart, not Choghadiya (asterwise_get_choghadiya), and not full Panchanga (asterwise_get_panchanga).\n\nSECTION: WORKFLOW\nBEFORE: None — this tool is standalone.\nAFTER: asterwise_get_choghadiya — alternative same-day slot system.\n\nSECTION: INPUT CONTRACT\nLocationInput date/coordinate rules apply locally (YYYY-MM-DD, bounded lat/lon).\n\nSECTION: OUTPUT CONTRACT\ndata.date (string)\ndata.sunrise (string — HH:MM)\ndata.next_sunrise (string — HH:MM)\ndata.horas[] — twenty-four objects:\n  hora (int — 1–24)\n  ruling_planet (string)\n  start (string — HH:MM local)\n  end (string — HH:MM local)\n  quality (string — suitable activities description)\n  is_current (bool)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. Both modes return identical underlying data — no fields are added, removed, or filtered by either mode.\n\nSECTION: COMPUTE CLASS\nFAST_LOOKUP\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  — Invalid LocationInput fields → MCP INVALID_PARAMS\n\nINVALID_PARAMS (upstream):\n  — None — upstream rejection surfaces as MCP INTERNAL_ERROR at the tool layer.\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — Horas bridge midnight until the next sunrise reference.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_choghadiya — sixteen Choghadiya segments, not twenty-four Horas.\nasterwise_get_natal_chart — natal analysis, not hourly muhurta tables."),
         annotations=mcp_types.ToolAnnotations(
+            title="Hora",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
@@ -152,6 +155,7 @@ def register(mcp: FastMCP) -> None:
         title="Rahu Kaal",
         description=compact_description("asterwise_get_rahu_kaal", "Computes Rahu Kaal, Gulika Kaal, and Yamaganda Kaal intervals from diurnal length at a location and marks whether Rahu Kaal is active now in local time.\n\nSECTION: WHAT THIS TOOL COVERS\nReturns sunrise/sunset anchors plus three inauspicious bands with start, end, duration_minutes (~93 for Rahu Kaal), and is_active on Rahu Kaal. Polar day or night (no sunrise or sunset) is not an error: data.status is no_sunrise, data.status_detail says why, and the time fields are left out. It does not return Panchanga tithi/nakshatra (asterwise_get_panchanga) or scored muhurta search (asterwise_get_muhurta).\n\nSECTION: WORKFLOW\nBEFORE: None — this tool is standalone.\nAFTER: asterwise_get_choghadiya — broader auspicious/inauspicious grid for the day.\n\nSECTION: INPUT CONTRACT\nLocationInput validates date pattern and coordinates locally.\n\nSECTION: OUTPUT CONTRACT\ndata.date (string)\ndata.sunrise (string — HH:MM local), sunrise_at / sunrise_utc (ISO 8601 with date; the same for sunset and every start/end below as start_at / start_utc)\ndata.status (ok | no_sunrise — polar day or night: no time fields, not an error)\ndata.status_detail (string — present when status is no_sunrise: polar day or night, the date and the latitude)\ndata.sunset (string — HH:MM local)\ndata.rahu_kaal:\n  start (string — HH:MM local)\n  end (string — HH:MM local)\n  duration_minutes (int — typically 93)\n  is_active (bool)\ndata.gulika_kaal — same shape as data.rahu_kaal\ndata.yamaganda_kaal — same shape as data.rahu_kaal\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. Both modes return identical underlying data — no fields are added, removed, or filtered by either mode.\n\nSECTION: COMPUTE CLASS\nFAST_LOOKUP\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  — Invalid LocationInput fields → MCP INVALID_PARAMS\n\nINVALID_PARAMS (upstream):\n  — None for polar dates: they answer with status no_sunrise, not an error.\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — Polar day or night returns status no_sunrise with status_detail naming polar day or night, the date and the latitude; the sunrise, sunset and kaal fields are left out.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_choghadiya — full day/night slot tables, not only the three kaal bands.\nasterwise_get_panchanga — Panchanga limbs, not kaal timers."),
         annotations=mcp_types.ToolAnnotations(
+            title="Rahu Kaal",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
@@ -183,6 +187,7 @@ def register(mcp: FastMCP) -> None:
         title="Muhurta",
         description=compact_description("asterwise_get_muhurta", texts.MUHURTA),
         annotations=mcp_types.ToolAnnotations(
+            title="Muhurta",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
@@ -210,6 +215,7 @@ def register(mcp: FastMCP) -> None:
         title="Panchanga Calendar",
         description=compact_description("asterwise_get_panchanga_calendar", texts.PANCHANGA_CALENDAR),
         annotations=mcp_types.ToolAnnotations(
+            title="Panchanga Calendar",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,

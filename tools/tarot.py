@@ -70,6 +70,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_draw_tarot_cards — returns a random draw, not the catalogue."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Tarot Cards Catalogue",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -134,6 +135,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_draw_tarot_cards — random draw, not a specific card."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Tarot Card Lookup",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -194,6 +196,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_tarot_suit — 14 Minor Arcana cards by suit."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Tarot Major Arcana",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -245,6 +248,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_tarot_cards — full 78-card catalogue."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Tarot Suit",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -314,6 +318,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_tarot_three_card_spread — positional reading with question context."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Tarot Card of the Day",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -387,6 +392,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_tarot_celtic_cross — 10-card positional spread."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Draw Tarot Cards",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=False, openWorldHint=False,
         ),
@@ -456,6 +462,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_tarot_yes_no — single-card binary answer, no positional structure."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Tarot Three Card Spread",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=False, openWorldHint=False,
         ),
@@ -532,6 +539,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_tarot_yes_no — binary answer, not positional analysis."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Tarot Celtic Cross",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=False, openWorldHint=False,
         ),
@@ -604,6 +612,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_draw_tarot_cards — free draw without answer logic."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Tarot Yes No",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=False, openWorldHint=False,
         ),

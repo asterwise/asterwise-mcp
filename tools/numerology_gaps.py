@@ -68,6 +68,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_chaldean_numerology — different letter-value system (Chaldean 1–8)."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Expression Number",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -125,6 +126,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_personality_number — consonants only, not vowels."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Soul Urge Number",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -180,6 +182,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_soul_urge_number — vowels only."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Personality Number",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -237,6 +240,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_personal_cycles — temporal cycles that change annually, not a fixed number."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Maturity Number",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -295,6 +299,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_karmic_lessons — identifies absent digits across all letters."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Balance Number",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -354,6 +359,7 @@ def register(mcp: FastMCP) -> None:
             "scan for absent digits."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Karmic Lessons",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -423,6 +429,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_numerology_profile — core name numbers; personal_year field is null there."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Personal Cycles",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),

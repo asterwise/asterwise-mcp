@@ -11,7 +11,7 @@ from runtime import FULL_TOOL_DESCRIPTIONS, tool_doc_url
 from server import mcp
 
 MAX_DESCRIPTION_CHARS = 3_300
-MAX_TOOLS_LIST_BYTES = 306 * 1024  # ~2.5 KB per tool; 120 tools since 2026-12-09 (+2 KB for the 120th, +2 KB for the dream list filters)
+MAX_TOOLS_LIST_BYTES = 310 * 1024  # ~2.5 KB per tool; 120 tools since 2026-12-09 (+2 KB for the 120th, +2 KB for the dream list filters, +4 KB for annotations.title on every tool, 2026-12-21)
 
 
 def _tools():
