@@ -118,6 +118,7 @@ def register(mcp: FastMCP) -> None:
             "positions and don't need full chart computation."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Natal Chart",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -190,6 +191,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_panchanga — Vedic tithi system (lunar day based on 12° arc increments)."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Moon Phase",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -250,6 +252,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_moon_phase — single-day phase only."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Moon Calendar",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -321,6 +324,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_synastry — inter-chart aspects between two people."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Aspects",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -390,6 +394,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_transits_monthly — 30-day window vs single day."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Daily Transits",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -456,6 +461,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_transits_monthly — 30 days vs 7."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Weekly Transits",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -524,6 +530,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_transits_weekly — 7 days."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Monthly Transits",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -587,6 +594,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_compatibility — numeric 0–100 score vs raw aspects."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Synastry",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -644,6 +652,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_compatibility — numeric score vs structural composite chart."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Composite",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -709,6 +718,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_zodiac_compatibility — sign-only, no birth data."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Compatibility",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -773,6 +783,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_synastry — aspect geometry between two full charts."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Zodiac Compatibility",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -839,6 +850,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_varshaphal — Vedic Tajika solar return — different system."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Solar Return",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -894,6 +906,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_solar_return — annual Sun return vs lunar_return (monthly Moon return)."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Lunar Return",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -955,6 +968,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_lunar_return — Moon-only shortcut."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Planetary Return",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1030,6 +1044,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_transits_daily — real-time sky, not symbolic progression."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Secondary Progressions",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1093,6 +1108,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_transits_daily — real-time transits, not arc directions."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Solar Arc",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1156,6 +1172,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_transits — sign ingresses for all planets, no aspects."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Void-of-Course Moon",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1212,6 +1229,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_choghadiya — 8 Vedic day/night parts, not 12."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Planetary Hours",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1273,6 +1291,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_solar_return — the chart of the birthday moment, not the year lord."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Annual Profections",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1332,6 +1351,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_moon_calendar — monthly phase table."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Eclipses",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1364,7 +1384,6 @@ def register(mcp: FastMCP) -> None:
             )
 
     # ── Lore-era Western tools (2026-10) ─────────────────────────────
-    _RO = mcp_types.ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
     def _wfmt(compute: str, local: str, upstream: str | None) -> str:
         errors = f"INVALID_PARAMS (local): {local}\n"
         if upstream:
@@ -1392,7 +1411,7 @@ def register(mcp: FastMCP) -> None:
             "data.void_of_course[] — start_utc, end_utc, duration_hours, moon_sign, next_sign, last_aspect, whole_sign_void\n"
             "data.moon — sign_at_start, sign_at_end, sign_changes[] {at_utc, at_local, from_sign, to_sign}, phase_name, illumination_pct, is_waxing\n\n" + _W_DAY_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_panchanga — the Vedic day with tithi, nakshatra and the Vedic windows."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Western Day View", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_western_day(ctx: Context, location: LocationInput) -> str:
         """Western day view for a date and place."""
@@ -1416,7 +1435,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\ndata.factors[] — id, group (aspect|transit|moon_phase|void_of_course|planetary_hour|profection), name, planet, frame, value{}, ranges{}, verdict, verdict_rule, rule_source, "
             "significations[] (ids from asterwise_get_western_significations), time{}, depends_on_birth_time\ndata.frames{}, data.counts{}, data.natal{}, data.birth_time_provided, data.instant_utc\n\n" + _W_DAY_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_western_transits_daily — the aspects only, with no rules.\nasterwise_get_western_horoscope — AI-written sun-sign text."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Western Daily Factors", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_western_daily_factors(
         ctx: Context, birth: WesternBirthData, response_format: ResponseFormat = ResponseFormat.MARKDOWN,
@@ -1450,7 +1469,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\ndata.events[] — kind (aspect_exact|ingress|moon_sign|station|void_of_course|moon_phase|eclipse|profection_year), planet, title, time_utc, time_local, "
             "time_precision, detail{}, verdict, verdict_rule, rule_source, significations[], depends_on_birth_time\ndata.kinds{}\n\n" + _W_RANGE_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_western_transits_monthly — day snapshots, not a timeline of exact moments."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Western Events (date range)", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_western_events(
         ctx: Context, birth: WesternBirthData, response_format: ResponseFormat = ResponseFormat.MARKDOWN,
@@ -1483,7 +1502,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\ndata.house_rulers[], data.significators[], data.aspects_between_significators[] {planets, aspect, orb, moiety_of_orbs, is_applying, exact_at, perfects_before_sign_change}, "
             "data.moon {separating_from, applying_to[], is_void_of_course, in_via_combusta, leaves_sign_at}, data.considerations {lord_of_hour, is_radical_by_hour, saturn_in_7th, …}, data.planets[], data.orbs\n\n" + _W_DAY_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_prashna_chart — the Vedic question chart.\nasterwise_get_western_natal — a birth chart."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Western Horary Chart", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_western_horary(
         ctx: Context,
@@ -1517,7 +1536,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: INPUT CONTRACT\nNo inputs beyond response_format.\n\n"
             "SECTION: OUTPUT CONTRACT\ndata.domains[], data.houses[] {house, id, significations[] {id, label, domain, source, deprecated, replaced_by}}, data.planets[], data.version, data.source, data.id_policy\n\n" + _W_LOOKUP_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_vedic_significations — the BPHS list for the Vedic track."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Western Significations (Lilly)", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_western_significations(ctx: Context, response_format: ResponseFormat = ResponseFormat.MARKDOWN) -> str:
         """Lilly significations list."""
