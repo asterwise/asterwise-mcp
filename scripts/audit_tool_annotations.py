@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Audit FastMCP tool annotations for OpenAI Apps submission readiness.
 
-Fails (exit 1) if any tool is missing title, or if annotations are not exactly:
+Fails (exit 1) if any tool is missing title, if annotations.title differs from
+the title (the Claude connector directory reads it), or if annotations are not exactly:
   readOnlyHint=True, destructiveHint=False, openWorldHint=False
 except openWorldHint=True for the tools in OPEN_WORLD_TOOLS (they query an
 outside service over open-ended public data). idempotentHint must be a bool.
@@ -52,6 +53,10 @@ async def _run() -> int:
 
         if not has_title:
             failures.append(f"{name}: missing title")
+        # The Claude connector directory reads the name from annotations.title,
+        # so it carries the same text as the tool's own title.
+        if _ann_val(ann, "title") != title:
+            failures.append(f"{name}: annotations.title must equal title {title!r}")
         if read_only is not True:
             failures.append(f"{name}: readOnlyHint={read_only!r} (expected True)")
         expected_open = name in OPEN_WORLD_TOOLS

@@ -54,6 +54,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_rudraksha — bead recommendations per planet, not natal properties."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Planet Nature",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
@@ -107,6 +108,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_rudraksha — bead recommendations, not puja rituals."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Puja Suggestions",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
@@ -162,6 +164,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_puja_suggestions — ritual worship, not bead recommendations."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Rudraksha",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
@@ -219,6 +222,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_natal — uses tropical zodiac (ayanamsha = 0)."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Ayanamsha",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,
@@ -293,6 +297,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_panchanga — Vedic daily panchanga elements, not biorhythm cycles."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Biorhythm",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=False,
@@ -327,6 +332,7 @@ def register(mcp: FastMCP) -> None:
         title="Nakshatra Prediction",
         description=compact_description("asterwise_get_nakshatra_prediction", texts.NAKSHATRA_PREDICTION),
         annotations=mcp_types.ToolAnnotations(
+            title="Nakshatra Prediction",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=False,
@@ -406,6 +412,7 @@ def register(mcp: FastMCP) -> None:
             "same verdict and less detail."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Pitra Dosha",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=False,
@@ -474,6 +481,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_panchanga — daily panchanga elements, not Ghat Chakra lookup."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Ghat Chakra",
             readOnlyHint=True,
             destructiveHint=False,
             idempotentHint=True,

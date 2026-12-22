@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Annotated, Any
 
 from fastmcp import Context, FastMCP
@@ -12,11 +13,128 @@ from client import get_client
 from models import LocationInput, ResponseFormat, WesternBirthData
 from runtime import (
     compact_description,
+    ensure_fits,
     tool_guard,
     format_tool_result,
     invalid_params,
     require_api_key,
     structured_markdown,
+)
+
+# ─── Transit windows (weekly, monthly) in one line per planet per day ──────
+# A month of daily snapshots through structured_markdown was ~460,000
+# characters for an ordinary chart (each aspect printed twice, one field per
+# line), three times what a chat app takes in one tool result. This layout
+# shows every fact once; only the id fields, which repeat the names, are left
+# out. JSON is unchanged.
+
+_ASPECT_KEYS = frozenset({
+    "transit_planet", "transit_planet_id", "natal_planet", "natal_planet_id", "type",
+    "exact_angle", "orb", "is_applying", "exact_at", "days_to_exact",
+})
+_PLANET_KEYS = frozenset({
+    "name", "id", "longitude", "sign", "sign_id", "sign_index", "degree_in_sign",
+    "is_retrograde", "aspects_to_natal", "natal_house",
+})
+_DAY_KEYS = frozenset({
+    "date", "snapshot_utc", "transit_planets", "aspects", "total_aspects",
+    "house_system", "birth_time_provided",
+})
+_WINDOW_KEYS = frozenset({"start_date", "end_date", "days", "peak_aspects", "house_system", "birth_time_provided"})
+
+
+def _plain(value: Any) -> str:
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    if isinstance(value, (dict, list)):
+        return json.dumps(value, default=str, separators=(", ", ": "))
+    return str(value)
+
+
+def _extras(obj: dict[str, Any], known: frozenset[str]) -> str:
+    """Any field this layout does not know yet, so nothing new is ever lost."""
+    rest = [f"{k} {_plain(v)}" for k, v in obj.items() if k not in known and v is not None]
+    return f" [{'; '.join(rest)}]" if rest else ""
+
+
+def _aspect_text(a: dict[str, Any], with_transit: bool = False) -> str:
+    head = f"{a.get('transit_planet')} " if with_transit else ""
+    parts = [f"{head}{a.get('type')} natal {a.get('natal_planet')}"]
+    if a.get("exact_angle") is not None:
+        parts.append(f"angle {a['exact_angle']}°")
+    if a.get("orb") is not None:
+        parts.append(f"orb {a['orb']}°")
+    if a.get("is_applying") is not None:
+        parts.append("applying" if a["is_applying"] else "separating")
+    if a.get("exact_at") is not None:
+        parts.append(f"exact {a['exact_at']} ({a.get('days_to_exact')} d)")
+    return ", ".join(parts) + _extras(a, _ASPECT_KEYS)
+
+
+def _aspect_key(a: dict[str, Any]) -> tuple:
+    return (a.get("transit_planet"), a.get("natal_planet"), a.get("type"), a.get("exact_at"))
+
+
+def transit_window_md(title: str, payload: dict[str, Any], peak_rule: str) -> str:
+    """Markdown for weekly/monthly transits: one heading per day, one line per planet."""
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+    days = data.get("days") if isinstance(data, dict) else None
+    if not isinstance(days, list):
+        return structured_markdown(title, payload)
+    top_house, top_time = data.get("house_system"), data.get("birth_time_provided")
+    lines = [
+        f"## {title}",
+        "",
+        f"{data.get('start_date')} to {data.get('end_date')} · houses: {top_house} · "
+        f"birth time given: {_plain(top_time)}{_extras(data, _WINDOW_KEYS)}",
+    ]
+    if payload.get("success") is False or payload.get("message") not in (None, "success"):
+        lines.append(f"Status: {_plain(payload.get('success'))}, {payload.get('message')}")
+    lines += [
+        "",
+        "Each line: planet (R = retrograde), degree in sign, sign, longitude, natal house; "
+        "then its aspects to natal planets. Times are UTC; d = days to exact.",
+        "",
+        f"### Peak aspects ({peak_rule})",
+    ]
+    peaks = data.get("peak_aspects") or []
+    lines += [f"- {_aspect_text(a, with_transit=True)}" for a in peaks if isinstance(a, dict)] or ["- none"]
+    for day in days:
+        if not isinstance(day, dict):
+            lines.append(f"- {_plain(day)}")
+            continue
+        own = {k: v for k, v in day.items() if not (k == "house_system" and v == top_house)
+               and not (k == "birth_time_provided" and v == top_time)}
+        lines += ["", f"### {day.get('date')} (sky at {day.get('snapshot_utc')}) · "
+                      f"{day.get('total_aspects')} aspects{_extras(own, _DAY_KEYS)}"]
+        for k in ("house_system", "birth_time_provided"):
+            if k in own:
+                lines.append(f"{k}: {_plain(own[k])}")
+        shown = set()
+        for pl in day.get("transit_planets") or []:
+            if not isinstance(pl, dict):
+                lines.append(f"- {_plain(pl)}")
+                continue
+            retro = " R" if pl.get("is_retrograde") else ""
+            aspects = [a for a in pl.get("aspects_to_natal") or [] if isinstance(a, dict)]
+            shown.update(_aspect_key(a) for a in aspects)
+            said = "; ".join(_aspect_text(a) for a in aspects) or "no aspects"
+            lines.append(
+                f"- {pl.get('name')}{retro} {pl.get('degree_in_sign')}° {pl.get('sign')} "
+                f"({pl.get('longitude')}°), house {pl.get('natal_house')}{_extras(pl, _PLANET_KEYS)} — {said}"
+            )
+        other = [a for a in day.get("aspects") or [] if isinstance(a, dict) and _aspect_key(a) not in shown]
+        lines += [f"- other: {_aspect_text(a, with_transit=True)}" for a in other]
+    return "\n".join(lines)
+
+
+_WEEK_NARROW = (
+    "Ask for single days with asterwise_get_western_transits_daily and target_date, "
+    "or use the default markdown format, which is about a third of the size."
+)
+_MONTH_NARROW = (
+    "Ask for one week at a time with asterwise_get_western_transits_weekly and start_date, "
+    "or use the default markdown format, which is about a third of the size."
 )
 
 
@@ -118,6 +236,7 @@ def register(mcp: FastMCP) -> None:
             "positions and don't need full chart computation."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Natal Chart",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -190,6 +309,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_panchanga — Vedic tithi system (lunar day based on 12° arc increments)."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Moon Phase",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -250,6 +370,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_moon_phase — single-day phase only."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Moon Calendar",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -321,6 +442,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_synastry — inter-chart aspects between two people."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Aspects",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -390,6 +512,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_transits_monthly — 30-day window vs single day."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Daily Transits",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -444,8 +567,10 @@ def register(mcp: FastMCP) -> None:
             "data.peak_aspects[] — aspects active on 4 or more days\n\n"
             "SECTION: RESPONSE FORMAT\n"
             "response_format=json serialises the complete response as indented JSON.\n"
-            "response_format=markdown renders the same data as a human-readable report.\n"
-            "Both modes return identical underlying data.\n\n"
+            "response_format=markdown shows the same facts in one line per planet per day, "
+            "each aspect once; only the id fields, which repeat the names, are left out.\n"
+            "An answer longer than one chat tool result (140,000 characters) is refused "
+            "with its size and how to ask for less.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "MEDIUM_COMPUTE (~2s for 7 days)\n\n"
             "SECTION: ERROR CONTRACT\n"
@@ -456,6 +581,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_transits_monthly — 30 days vs 7."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Weekly Transits",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -481,9 +607,12 @@ def register(mcp: FastMCP) -> None:
             data = await get_client().post(
                 "/v1/western/transits/weekly", api_key, body, timeout=30.0
             )
-            return format_tool_result(
-                data, response_format,
-                lambda d: structured_markdown("Weekly transits", d),
+            return ensure_fits(
+                format_tool_result(
+                    data, response_format,
+                    lambda d: transit_window_md("Weekly transits", d, "active on 4 or more days"),
+                ),
+                _WEEK_NARROW,
             )
     @mcp.tool(
         name="asterwise_get_western_transits_monthly",
@@ -510,20 +639,24 @@ def register(mcp: FastMCP) -> None:
             "data.peak_aspects[] — aspects active on 10 or more days\n\n"
             "SECTION: RESPONSE FORMAT\n"
             "response_format=json serialises the complete response as indented JSON.\n"
-            "response_format=markdown renders the same data as a human-readable report.\n"
-            "Both modes return identical underlying data.\n\n"
+            "response_format=markdown shows the same facts in one line per planet per day, "
+            "each aspect once; only the id fields, which repeat the names, are left out.\n"
+            "An answer longer than one chat tool result (140,000 characters) is refused "
+            "with its size and how to ask for less.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "SLOW_COMPUTE (~15s for 30 days)\n\n"
             "SECTION: ERROR CONTRACT\n"
             "INVALID_PARAMS (local): WesternBirthData validation failures.\n"
             "INTERNAL_ERROR: Any upstream API failure or timeout → MCP INTERNAL_ERROR\n"
             "Edge cases:\n"
-            "  Large payload — 30 daily snapshots. Use json format for downstream processing.\n\n"
+            "  Large payload — 30 daily snapshots. A whole month in json can be too big for one "
+            "chat tool result; ask a week at a time with asterwise_get_western_transits_weekly.\n\n"
             "SECTION: DO NOT CONFUSE WITH\n"
             "asterwise_get_western_transits_daily — 1 day.\n"
             "asterwise_get_western_transits_weekly — 7 days."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Monthly Transits",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -549,9 +682,12 @@ def register(mcp: FastMCP) -> None:
             data = await get_client().post(
                 "/v1/western/transits/monthly", api_key, body, timeout=60.0
             )
-            return format_tool_result(
-                data, response_format,
-                lambda d: structured_markdown("Monthly transits", d),
+            return ensure_fits(
+                format_tool_result(
+                    data, response_format,
+                    lambda d: transit_window_md("Monthly transits", d, "active on 10 or more days"),
+                ),
+                _MONTH_NARROW,
             )
     # ─── Synastry & Compatibility ─────────────────────────────────
 
@@ -587,6 +723,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_compatibility — numeric 0–100 score vs raw aspects."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Synastry",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -644,6 +781,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_compatibility — numeric score vs structural composite chart."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Composite",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -709,6 +847,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_zodiac_compatibility — sign-only, no birth data."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Compatibility",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -773,6 +912,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_synastry — aspect geometry between two full charts."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Zodiac Compatibility",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -839,6 +979,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_varshaphal — Vedic Tajika solar return — different system."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Solar Return",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -894,6 +1035,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_solar_return — annual Sun return vs lunar_return (monthly Moon return)."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Lunar Return",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -955,6 +1097,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_lunar_return — Moon-only shortcut."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Planetary Return",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1030,6 +1173,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_transits_daily — real-time sky, not symbolic progression."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Secondary Progressions",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1093,6 +1237,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_transits_daily — real-time transits, not arc directions."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Western Solar Arc",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1156,6 +1301,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_transits — sign ingresses for all planets, no aspects."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Void-of-Course Moon",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1212,6 +1358,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_choghadiya — 8 Vedic day/night parts, not 12."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Planetary Hours",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1273,6 +1420,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_solar_return — the chart of the birthday moment, not the year lord."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Annual Profections",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1332,6 +1480,7 @@ def register(mcp: FastMCP) -> None:
             "asterwise_get_western_moon_calendar — monthly phase table."
         )),
         annotations=mcp_types.ToolAnnotations(
+            title="Eclipses",
             readOnlyHint=True, destructiveHint=False,
             idempotentHint=True, openWorldHint=False,
         ),
@@ -1364,7 +1513,6 @@ def register(mcp: FastMCP) -> None:
             )
 
     # ── Lore-era Western tools (2026-10) ─────────────────────────────
-    _RO = mcp_types.ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
     def _wfmt(compute: str, local: str, upstream: str | None) -> str:
         errors = f"INVALID_PARAMS (local): {local}\n"
         if upstream:
@@ -1392,7 +1540,7 @@ def register(mcp: FastMCP) -> None:
             "data.void_of_course[] — start_utc, end_utc, duration_hours, moon_sign, next_sign, last_aspect, whole_sign_void\n"
             "data.moon — sign_at_start, sign_at_end, sign_changes[] {at_utc, at_local, from_sign, to_sign}, phase_name, illumination_pct, is_waxing\n\n" + _W_DAY_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_panchanga — the Vedic day with tithi, nakshatra and the Vedic windows."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Western Day View", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_western_day(ctx: Context, location: LocationInput) -> str:
         """Western day view for a date and place."""
@@ -1416,7 +1564,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\ndata.factors[] — id, group (aspect|transit|moon_phase|void_of_course|planetary_hour|profection), name, planet, frame, value{}, ranges{}, verdict, verdict_rule, rule_source, "
             "significations[] (ids from asterwise_get_western_significations), time{}, depends_on_birth_time\ndata.frames{}, data.counts{}, data.natal{}, data.birth_time_provided, data.instant_utc\n\n" + _W_DAY_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_western_transits_daily — the aspects only, with no rules.\nasterwise_get_western_horoscope — AI-written sun-sign text."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Western Daily Factors", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_western_daily_factors(
         ctx: Context, birth: WesternBirthData, response_format: ResponseFormat = ResponseFormat.MARKDOWN,
@@ -1450,7 +1598,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\ndata.events[] — kind (aspect_exact|ingress|moon_sign|station|void_of_course|moon_phase|eclipse|profection_year), planet, title, time_utc, time_local, "
             "time_precision, detail{}, verdict, verdict_rule, rule_source, significations[], depends_on_birth_time\ndata.kinds{}\n\n" + _W_RANGE_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_western_transits_monthly — day snapshots, not a timeline of exact moments."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Western Events (date range)", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_western_events(
         ctx: Context, birth: WesternBirthData, response_format: ResponseFormat = ResponseFormat.MARKDOWN,
@@ -1483,7 +1631,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\ndata.house_rulers[], data.significators[], data.aspects_between_significators[] {planets, aspect, orb, moiety_of_orbs, is_applying, exact_at, perfects_before_sign_change}, "
             "data.moon {separating_from, applying_to[], is_void_of_course, in_via_combusta, leaves_sign_at}, data.considerations {lord_of_hour, is_radical_by_hour, saturn_in_7th, …}, data.planets[], data.orbs\n\n" + _W_DAY_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_prashna_chart — the Vedic question chart.\nasterwise_get_western_natal — a birth chart."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Western Horary Chart", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_western_horary(
         ctx: Context,
@@ -1517,7 +1665,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: INPUT CONTRACT\nNo inputs beyond response_format.\n\n"
             "SECTION: OUTPUT CONTRACT\ndata.domains[], data.houses[] {house, id, significations[] {id, label, domain, source, deprecated, replaced_by}}, data.planets[], data.version, data.source, data.id_policy\n\n" + _W_LOOKUP_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_vedic_significations — the BPHS list for the Vedic track."
-        )), annotations=_RO,
+        )), annotations=mcp_types.ToolAnnotations(title="Western Significations (Lilly)", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
     async def asterwise_get_western_significations(ctx: Context, response_format: ResponseFormat = ResponseFormat.MARKDOWN) -> str:
         """Lilly significations list."""

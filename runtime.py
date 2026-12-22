@@ -135,7 +135,19 @@ def unexpected_tool_error(tool_name: str, exc: BaseException) -> NoReturn:
 # docs exporter; the description sent to MCP clients is the compact form.
 FULL_TOOL_DESCRIPTIONS: dict[str, str] = {}
 
-_KEEP_SECTIONS = ("WORKFLOW", "INPUT CONTRACT", "DO NOT CONFUSE WITH")
+_KEEP_SECTIONS = ("INPUT CONTRACT", "DO NOT CONFUSE WITH")
+_TOOL_NAME = re.compile(r"\basterwise_[a-z0-9_]+")
+
+
+def _related_tools(tool_name: str, workflow: str, named_apart: str) -> list[str]:
+    """Tool names the workflow section points to, minus this tool and any the
+    disambiguation list already names."""
+    names: list[str] = []
+    for name in _TOOL_NAME.findall(workflow):
+        if name == tool_name or name in names or re.search(rf"\b{name}\b", named_apart):
+            continue
+        names.append(name)
+    return names
 TOOL_DOCS_BASE_URL = "https://docs.asterwise.com/mcp/tools/"
 
 
@@ -147,21 +159,32 @@ def tool_doc_url(tool_name: str) -> str:
 def compact_description(tool_name: str, full: str) -> str:
     """
     Reduce a tool description to what an agent needs to choose and call the
-    tool: the lead paragraph, what it covers, workflow, input contract and the
-    disambiguation list. The output contract, error contract, response-format
+    tool: the lead paragraph, the input contract, the disambiguation list and
+    the related tools. The output contract, error contract, response-format
     boilerplate and compute class move to the per-tool docs page, which the
     description links to. The full text is retained in FULL_TOOL_DESCRIPTIONS
     for scripts/export_tool_docs.py.
+
+    The WORKFLOW section (which tools to call before and after this one) is
+    sent only as "RELATED TOOLS: <names>". Directory policies (Claude's among
+    them) ask that a description not tell the model which other tools to
+    call; the docs page keeps the full workflow.
     """
     FULL_TOOL_DESCRIPTIONS[tool_name] = full
     # Section headers are "SECTION: NAME" and may carry a parenthetical
     # qualifier, e.g. "SECTION: OUTPUT CONTRACT (single date)".
     parts = re.split(r"\n\s*SECTION: ([A-Z][A-Z ]*(?:\([^)\n]*\))?)\s*\n", "\n\n" + full)
     lead = parts[0].strip()
+    sections = [(parts[i].strip(), parts[i + 1].strip()) for i in range(1, len(parts) - 1, 2)]
+    named_apart = " ".join(b for t, b in sections if t.split(" (")[0] == "DO NOT CONFUSE WITH")
     kept: list[str] = [lead] if lead else []
-    for i in range(1, len(parts) - 1, 2):
-        title, body = parts[i].strip(), parts[i + 1].strip()
-        if title.split(" (")[0] in _KEEP_SECTIONS and body:
+    for title, body in sections:
+        base = title.split(" (")[0]
+        if base == "WORKFLOW":
+            related = _related_tools(tool_name, body, named_apart)
+            if related:
+                kept.append("RELATED TOOLS: " + ", ".join(related) + ".")
+        elif base in _KEEP_SECTIONS and body:
             kept.append(f"{title}: {body}")
     kept.append(f"Full output and error contract: {tool_doc_url(tool_name)}")
     return "\n\n".join(kept)

@@ -106,7 +106,10 @@ async def test_annotations_match_the_other_dream_tools():
     assert (ann.readOnlyHint, ann.destructiveHint, ann.idempotentHint, ann.openWorldHint) == (
         True, False, True, False,
     )
-    assert ann == tools["asterwise_get_dream_symbol"].annotations == tools["asterwise_get_dream_symbols"].annotations
+    # Same hints as the other dream tools; each carries its own title.
+    hints = lambda a: a.model_dump(exclude={"title"})  # noqa: E731
+    assert hints(ann) == hints(tools["asterwise_get_dream_symbol"].annotations) == hints(tools["asterwise_get_dream_symbols"].annotations)
+    assert ann.title == tools[TOOL].title
 
 
 async def test_description_says_what_it_does_not_do():

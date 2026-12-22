@@ -302,3 +302,100 @@ def test_json_drops_indentation_only_when_it_would_not_fit():
 def test_no_tarot_deck_brand_in_descriptions_or_instructions():
     assert all("Rider" not in text for text in FULL_TOOL_DESCRIPTIONS.values())
     assert "Rider" not in (mcp.instructions or "")
+
+
+# ---- Western transit windows (weekly, monthly)
+# 2026-12-21: a live month for an ordinary chart was 458,842 characters of
+# markdown and 258,152 of compact JSON. One line per planet per day now.
+
+from tools.western import transit_window_md  # noqa: E402
+
+_NATAL = ["Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto"]
+_TYPES = ["conjunction", "sextile", "square", "trine", "opposition", "quincunx"]
+
+
+def _aspect(tp: str, i: int) -> dict[str, Any]:
+    return {
+        "transit_planet": tp, "transit_planet_id": tp.lower(),
+        "natal_planet": _NATAL[i % 10], "natal_planet_id": _NATAL[i % 10].lower(),
+        "type": _TYPES[i % 6], "exact_angle": 90.1234 + i, "orb": round(0.1 + i / 100, 4),
+        "is_applying": i % 2 == 0, "exact_at": f"2027-01-{(i % 28) + 1:02d}T06:21:{i % 60:02d}Z",
+        "days_to_exact": round(i / 7 - 2, 3),
+    }
+
+
+def _window(days: int, aspects_per_planet: int) -> dict[str, Any]:
+    out = []
+    for d in range(days):
+        planets = []
+        for p, name in enumerate(_NATAL):
+            asp = [_aspect(name, d * 100 + p * 10 + k) for k in range(aspects_per_planet)]
+            planets.append({
+                "name": name, "id": name.lower(), "longitude": 100.123456 + d + p,
+                "sign": "Taurus", "sign_id": "taurus", "sign_index": 1,
+                "degree_in_sign": 10.654321 + p, "is_retrograde": p == 6,
+                "aspects_to_natal": asp, "natal_house": (p % 12) + 1,
+            })
+        out.append({
+            "date": (date(2026, 12, 21) + timedelta(days=d)).isoformat(),
+            "snapshot_utc": f"{(date(2026, 12, 21) + timedelta(days=d)).isoformat()}T12:00:00Z",
+            "transit_planets": planets, "aspects": [a for pl in planets for a in pl["aspects_to_natal"]],
+            "total_aspects": sum(len(pl["aspects_to_natal"]) for pl in planets),
+            "house_system": "placidus", "birth_time_provided": True,
+        })
+    return {"success": True, "message": "success", "data": {
+        "start_date": out[0]["date"], "end_date": out[-1]["date"], "days": out,
+        "peak_aspects": [_aspect("Mars", 7), _aspect("Saturn", 8)],
+        "house_system": "placidus", "birth_time_provided": True,
+    }}
+
+
+_IDS = {"id", "sign_id", "sign_index", "transit_planet_id", "natal_planet_id"}
+
+
+def test_transit_window_markdown_keeps_every_fact_once():
+    month = _window(3, 2)
+    md = transit_window_md("Monthly transits", month, "active on 10 or more days")
+    for day in month["data"]["days"]:
+        assert f"### {day['date']} (sky at {day['snapshot_utc']}) · {day['total_aspects']} aspects" in md
+        for pl in day["transit_planets"]:
+            for k, v in pl.items():
+                if k not in _IDS and not isinstance(v, (list, bool)):
+                    assert str(v) in md, (k, v)
+            for a in pl["aspects_to_natal"]:
+                for k in ("type", "natal_planet", "exact_angle", "orb", "exact_at", "days_to_exact"):
+                    assert str(a[k]) in md, (k, a[k])
+                # printed once, not again from day.aspects
+                assert md.count(a["exact_at"] + " (") >= 1
+    assert "Saturn R " in md and "Mars R " not in md
+    assert md.count("separating") + md.count("applying") == 3 * 10 * 2 + 2
+    assert "- other:" not in md
+
+
+def test_transit_window_markdown_shows_fields_it_does_not_know():
+    month = _window(1, 1)
+    month["data"]["days"][0]["transit_planets"][0]["speed"] = 0.9856
+    month["data"]["days"][0]["aspects"].append({**_aspect("Pluto", 99), "strength": "strong"})
+    md = transit_window_md("Monthly transits", month, "active on 10 or more days")
+    assert "speed 0.9856" in md
+    assert "- other: Pluto" in md and "strength strong" in md
+
+
+async def test_monthly_transits_fit_in_markdown_and_too_big_json_says_how_to_ask():
+    heavy = _window(30, 3)  # 900 aspects, over twice a real month
+    args = {"birth": {k: BIRTH[k] for k in ("date", "time", "lat", "lon", "timezone")}}
+    result, _, text = await _call("asterwise_get_western_transits_monthly", args, heavy)
+    assert not result.is_error, text[:300]
+    assert len(text) <= RESULT_CHAR_BUDGET
+    result, _, text = await _call("asterwise_get_western_transits_monthly", {**args, "response_format": "json"}, heavy)
+    assert result.is_error
+    assert "asterwise_get_western_transits_weekly" in text and "characters" in text
+
+
+async def test_weekly_transits_use_the_same_layout():
+    week = _window(7, 2)
+    args = {"birth": {k: BIRTH[k] for k in ("date", "time", "lat", "lon", "timezone")}}
+    result, _, text = await _call("asterwise_get_western_transits_weekly", args, week)
+    assert not result.is_error, text[:300]
+    assert "### Peak aspects (active on 4 or more days)" in text
+    assert text.count("\n### 2026-12-") == 7
