@@ -151,15 +151,8 @@ def _related_tools(tool_name: str, workflow: str, named_apart: str) -> list[str]
 TOOL_DOCS_BASE_URL = "https://docs.asterwise.com/mcp/tools/"
 
 
-# Renamed tools keep their docs page until the docs are exported again;
-# at that export, move the page and add a redirect from the old address.
-_DOC_SLUG_OVERRIDES = {
-    "asterwise_get_atmakaraka_ishta_devata": "get-special-ascendants",
-}
-
-
 def tool_doc_url(tool_name: str) -> str:
-    slug = _DOC_SLUG_OVERRIDES.get(tool_name) or tool_name.removeprefix('asterwise_').replace('_', '-')
+    slug = tool_name.removeprefix('asterwise_').replace('_', '-')
     return f"{TOOL_DOCS_BASE_URL}{slug}/"
 
 
