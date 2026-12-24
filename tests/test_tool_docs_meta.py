@@ -1,7 +1,7 @@
 """Every MCP tool docs page gets a title and description search engines keep.
 
 scripts/export_tool_docs.py writes docs.asterwise.com/mcp/tools/<tool>/;
-the <title> is "<tool title> | Asterwise Docs" and the description comes
+the <title> is "<tool title>: MCP Tool | Asterwise Docs" and the description comes
 from the tool's lead paragraph. Grok's SEO watch (2026-10-08..10) found
 descriptions of 30-35 characters and 27 cut mid-word at 150.
 """
@@ -43,7 +43,7 @@ def test_title_fits(name):
 
     tool = mcp._local_provider._components
     titles = {c.name: (getattr(c, "title", None) or c.name) for c in tool.values() if hasattr(c, "fn")}
-    assert len(titles[name] + " | Asterwise Docs") <= 60, titles[name]
+    assert len(exporter.page_title(titles[name]) + " | Asterwise Docs") <= 60, titles[name]
 
 
 def _input_schemas() -> dict:

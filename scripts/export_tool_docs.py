@@ -131,13 +131,20 @@ def meta_description(lead: str) -> str:
     return text
 
 
+def page_title(title: str) -> str:
+    """The page's <title> and heading. It names the MCP tool because the API
+    reference has a page for the same topic; the sidebar keeps the short title."""
+    return f"{title}: MCP Tool"
+
+
 def render_page(tool: dict, full: str) -> str:
     lead, sections = split_sections(full)
     slug = slug_for(tool["name"])
     out = [
         "---",
         f"id: {slug}",
-        f"title: {json.dumps(tool['title'] or tool['name'])}",
+        f"title: {json.dumps(page_title(tool['title'] or tool['name']))}",
+        f"sidebar_label: {json.dumps(tool['title'] or tool['name'])}",
         f"description: {json.dumps(meta_description(lead))}",
         "hide_table_of_contents: false",
         "---",
