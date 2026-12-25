@@ -17,7 +17,7 @@ from fastmcp import Client
 
 import client as client_mod
 from context import set_request_api_key
-from dosha_layout import doshas_md
+from dosha_layout import LAGNA, MOON, doshas_md
 from old_names import without_old_names
 from server import mcp
 
@@ -602,3 +602,53 @@ def test_each_line_says_what_it_rests_on_in_one_of_two_ways(name: str):
             assert line.endswith(" (for sunrise only)"), line
         elif re.search(r"\bMoon\b", line):
             assert line in marked, line
+
+
+_ON_A_LINE = {
+    r"Saturn afflicted at birth: no": LAGNA, r"What afflicts Saturn: Saturn in house": LAGNA, r"Saturn by sign": "", r"Sade Sati": "",
+    r"Houses? hemmed in by malefics": LAGNA, r"Lagna hemmed in": LAGNA, r"Moon hemmed in": MOON, r"Malefics in this chart": MOON,
+    r"Severity": LAGNA, r"No classical father": LAGNA, r"General conditions of the Sun": LAGNA, r"Gulika (in|at) ": LAGNA, r"Worked out from part": LAGNA,
+    r"Chandra Grahan Dosha": MOON, r"Surya Grahan Dosha": "", r"All seven grahas": MOON, r"Type: \w+, named after": LAGNA, r"Rahu in \w+, Ketu in": "",
+    r"Not formed": MOON, r"Kemadruma formed": LAGNA, r"Pada: ": MOON, r"In the pada at the junction": MOON, r"Jupiter in the same sign": "",
+    r"From the Lagna": LAGNA, r"From the Moon": "either", r"Whatever the Lagna is": "", r"Mars retrograde": "",
+}
+
+
+def test_every_kind_of_line_has_its_own_remark_without_a_birth_time():
+    met = set()
+    for name in (n for n in FILES if "no_birth_time" in n):
+        for line in _shown(name)[1].split("\n### ", 1)[1].split("\n"):
+            for start, mark in _ON_A_LINE.items():
+                if re.match(rf"\s*- {start}", line):
+                    met.add(start)
+                    said = next((m for m in (LAGNA, MOON) if line.endswith(m)), "")
+                    assert said == mark or (mark == "either" and said), line
+    assert set(_ON_A_LINE) - met == set()
+
+
+def test_the_parts_stand_in_the_order_of_the_lists_at_the_top():
+    states = ["present", "formed, but canceled", "not decided without the birth time"]
+    met = set()
+    for name in FILES:
+        titles = [next(s for s in states if s in x) for x in re.findall(r"^### [^:\n]+: (.+)$", _shown(name)[1], re.M) if x != "what was checked"]
+        assert titles == sorted(titles, key=states.index)
+        met |= set(titles)
+    assert met == set(states)
+
+
+@pytest.mark.parametrize("key", ["mangal_dosha", "shani_dosha", "kaal_sarp", "kaal_amrit", "grahan_dosha", "guru_chandal", "shrapit_dosha",
+                                 "kemadruma_dosha", "papa_kartari", "pitru_dosha", "gandmool_dosha", "gulika"])
+def test_a_type_that_is_new_for_a_dosha_is_shown_and_an_odd_one_does_not_stop_the_answer(key: str):
+    for name in FILES:
+        block = _answer(name)["data"]["doshas"][key]
+        assert "A new kind" in doshas_md({"data": {"doshas": {key: {**block, "types": ["A new kind"]}}, "birth_time_provided": True}})
+        for odd in (True, 7, "A new kind", {"name": "A new kind"}):
+            for no_time in (True, False):
+                assert key.split("_")[0] in doshas_md({"data": {"doshas": {key: {**block, "types": odd}}, "birth_time_provided": not no_time}}).lower()
+
+
+def test_a_verse_the_name_does_not_hold_is_not_dropped():
+    block = _answer("asterwise_get_doshas.guru_chandal_and_pitru")["data"]["doshas"]["pitru_dosha"]
+    assert block["details"]["combinations_detail"][0]["verse"] in block["details"]["combinations_detail"][0]["combination"]
+    block["details"]["combinations_detail"][0]["verse"] = "99.1"
+    assert "99.1" in doshas_md({"data": {"doshas": {"pitru_dosha": block}, "birth_time_provided": True}})

@@ -37,7 +37,6 @@ OLD_FIELDS: dict[str, dict[str, str | None]] = {
     "asterwise_get_crystal_by_planet": {"crystals.*.origins": None},
     "asterwise_get_crystal_recommendations": {"crystals.*.origins": None},
     "asterwise_get_crystal_recommendations_natal": {"crystals.*.origins": None},
-    "asterwise_get_lal_kitab_remedies": {"remedies.*.remedies.*.page": None},
     "asterwise_get_rudraksha": {"wearing_finger": None, "planets.*.wearing_finger": None},
     "asterwise_get_western_composite": {
         "aspects.*.person1_planet": "aspects.*.planet_a",

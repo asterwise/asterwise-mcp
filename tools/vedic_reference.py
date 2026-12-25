@@ -152,7 +152,7 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\n"
             "Single planet: data.planet, data.mukhi (int), data.presiding_deity, data.mantra, "
             "data.metal, data.wearing_day, data.mala_beads (int), data.how_to_wear, "
-            "data.wearing_finger (legacy — always 'Not applicable (worn on neck or wrist)'), "
+            "data.wearing_finger (legacy — always 'Not applicable (worn on neck or wrist)'; json only, how_to_wear says it), "
             "data.benefits\n"
             "All planets: data.planets{} — object keyed by planet name\n\n"
             "SECTION: COMPUTE CLASS\nFAST_LOOKUP\n\n"

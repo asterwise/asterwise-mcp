@@ -255,6 +255,7 @@ def _nodes_axis(f: _Facts) -> list[Line]:
     lines.append((f"Rahu in {rahu}, Ketu in {ketu}", FIXED))
     if house := f.take("rahu_house"):
         lines.append((f"Rahu in the {_th(house)} house", LAGNA))
+    f.said("types", True)
     f.said("method", d.get("method") == "sign-enclosure-inclusive" and "(inclusive)" in note)
     return lines + f.source()
 
@@ -264,6 +265,7 @@ def _grahan(f: _Facts) -> list[Line]:
     rests_on = MOON if "Chandra" in f"{said} {f.block.get('types')}" else FIXED
     lines: list[Line] = [(said, rests_on)]
     lines += [(f"Type: {t}", rests_on) for t in f.block.get("types") or [] if t not in said]
+    f.said("types", True)
     f.said("method", f.details.get("method") == "same-sign" and "in the same sign" in said)
     return lines + f.source()
 
@@ -275,7 +277,7 @@ def _guru_chandal(f: _Facts) -> list[Line]:
     kinds = {f"Guru Chandal (with {node})": node for node in ("Rahu", "Ketu") if _yes(d[f"with_{node.lower()}"]) == "yes"}
     if list(kinds) != (f.block.get("types") or []) or not all(node in said for node in kinds.values()):
         raise ValueError(f.block.get("types"))
-    f.take("with_rahu", "with_ketu")
+    f.take("with_rahu", "with_ketu", "types")
     f.said("primary_conjunction", d.get("primary_conjunction") is True and "in the same sign" in said)
     f.said("secondary_aspect", d.get("secondary_aspect") is False)  # there is no aspect variant; a constant
     lines.append((f"Eased by Jupiter being exalted or in its own sign: {_yes(f.take('mitigated'))}", FIXED))
@@ -316,7 +318,7 @@ def _pitru(f: _Facts) -> list[Line]:
     lines: list[Line] = []
     rows = _items(f.take("combinations_detail"))
     for row in rows:
-        if set(row) - {"combination", "verse", "description", "factors", "weight"} or row.get("weight") not in (None, 1):
+        if set(row) - {"combination", "verse", "description", "factors", "weight"} or row.get("weight") not in (None, 1) or str(row.get("verse") or "") not in row["combination"]:
             raise ValueError(row)
         lines.append((f"{row['combination']}: {row['description']}", LAGNA))
         lines.append((f"How it formed here: {'; '.join(map(_text, row['factors']))}", LAGNA))
@@ -372,7 +374,7 @@ def _plain_list(f: _Facts) -> list[Line]:
     first = f.details.get("description")
     if not _is_empty(first) and "description" not in f.told:
         lines.append((_line(first), rests_on))
-    if f.block.get("types") and not f.told:
+    if f.block.get("types") and "types" not in f.told:
         lines.append((f"Type: {_line(f.block['types'])}", rests_on))
     extra = {k: v for k, v in f.block.items() if k not in _OWN_PLACE}
     for source in ({k: v for k, v in f.details.items() if k != "description" and k not in f.told}, extra):
@@ -474,9 +476,10 @@ def _at_sunrise(key: str, block: dict[str, Any], group: str) -> str:
 
 
 def _as_expected(doshas: Any) -> bool:
-    """True when every dosha says yes or no and carries its details as an object."""
+    """True when every dosha says yes or no and carries its details as an object and its types as a list."""
     return isinstance(doshas, dict) and bool(doshas) and all(
         isinstance(b, dict) and isinstance(b.get("present"), bool) and isinstance(b.get("details") or {}, dict)
+        and isinstance(b.get("types") or [], list)
         for b in doshas.values()
     )
 

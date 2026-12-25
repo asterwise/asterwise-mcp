@@ -1,5 +1,7 @@
 """The Ashtakoota markdown shows each Rajju/Vedha state the API can return."""
 
+import pytest
+
 from tools.matchmaking import _ashtakoota_md, _in_words
 
 
@@ -60,3 +62,10 @@ def test_an_exception_is_said_in_words():
                                  "rows": [{"exception": "a_new_code"}, {"exception": None}]}
     md = _ashtakoota_md(_data({"present": True, "counted": False}, {}, "same_sign_lord"))
     assert "**Exception**: both Moon signs have the same lord" in md and "same_sign_lord" not in md
+
+
+@pytest.mark.parametrize("vetoes", [None, [], ["Rajju"], "none", 3, True])
+def test_checks_of_an_unexpected_shape_do_not_stop_the_answer(vetoes):
+    md = _ashtakoota_md({"data": {"total_score": 20, "classical_vetoes": vetoes}})
+    assert "**Score**: 20 of 36" in md and "**Rajju**:" not in md
+    assert not vetoes or str(vetoes[0] if isinstance(vetoes, list) else "Yes" if vetoes is True else vetoes) in md.split("## All details")[1]

@@ -1,0 +1,424 @@
+{
+  "success": true,
+  "message": "success",
+  "data": {
+    "doshas": {
+      "mangal_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "present_by_placement": false,
+          "mars_house": 11,
+          "from_moon": false,
+          "moon_house": 3,
+          "from_venus": false,
+          "venus_house": 11,
+          "d9_present": null,
+          "d9_note": "D9 (navamsa) is not computed for Mangal Dosha; D1 only.",
+          "reference_points": [],
+          "per_reference": [],
+          "severity": null,
+          "cancellations": [],
+          "benefic_aspects_not_counted": [],
+          "notes": [],
+          "description": "Mars not in Mangal Dosha houses (1, 2, 4, 7, 8, 12) from the Lagna, Moon or Venus.",
+          "retrograde_potency": false
+        },
+        "needs_birth_time": true,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "shani_dosha": {
+        "present": true,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "natal_afflicted": true,
+          "natal_saturn_affliction": true,
+          "affliction_conditions": [
+            "Saturn in house 12"
+          ],
+          "saturn_dignity": "neutral",
+          "saturn_house": 12,
+          "sade_sati_note": "Transit-based — see Gochar endpoint",
+          "sade_sati_from_natal": false
+        },
+        "needs_birth_time": true,
+        "interpretation_summary": "Shani Dosha here means natal Saturn shows at least one of four afflictions: Saturn debilitated in Aries, Saturn in the 8th or 12th house from the Lagna, Saturn fully aspected by Mars, or Saturn combust. The details list which ones hold. Sade Sati, Saturn's transit over the natal Moon, is a separate transit question and is not part of this flag.\n\nSaturn stands for effort, time, duty and endurance. Tradition reads an afflicted Saturn as those themes asking for more patience and steadier work, and as rewarding sustained discipline and service. It is one factor in the chart, not a forecast of hardship.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+        "keywords": [
+          "natal Saturn",
+          "patience",
+          "discipline",
+          "endurance"
+        ],
+        "remedies": [
+          "Worship of Lord Shani on Saturdays",
+          "Light a sesame oil lamp on Saturday evenings",
+          "Donate black sesame, iron or black cloth on Saturdays",
+          "Recite the Shani Stotra or the Shani beej mantra — Om Praam Preem Praum Sah Shanaischaraya Namah",
+          "Serve elderly and underprivileged people"
+        ]
+      },
+      "shrapit_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "grahan_dosha": {
+        "present": true,
+        "types": [
+          "Surya Grahan Dosha (Ketu)"
+        ],
+        "type_ids": [
+          "surya_grahan_ketu"
+        ],
+        "details": {
+          "description": "Surya Grahan Dosha (Ketu) — in the same sign.",
+          "method": "same-sign",
+          "source_tier": "External"
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": "Grahan Dosha is reported when the Sun or the Moon shares a sign with Rahu or Ketu. Only the sign decides it; no degree orb is used. The type shows which pair formed it: Surya Grahan for the Sun, Chandra Grahan for the Moon, with Rahu or Ketu named.\n\nThe name and its reading come from later tradition rather than a classical verse. There, the luminary's themes are said to work through the node's filter. With the Sun, that touches confidence, authority and the relationship with the father; with the Moon, feelings, the mind's rhythm and the relationship with the mother. Rahu is read as amplifying those themes and Ketu as making them more detached or inward. The house where the pair sits shows the area of life most involved. This is a traditional reading for reflection, not a prediction.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+        "keywords": [
+          "Sun or Moon with a node",
+          "same sign",
+          "later tradition"
+        ],
+        "remedies": [
+          "Sun with a node: Surya Namaskar or offering water to the Sun at sunrise; donate wheat on Sundays",
+          "Moon with a node: worship of Lord Shiva or Goddess Durga on Mondays; donate white items such as rice or milk",
+          "Recite the mantra of the luminary involved (Surya or Chandra)"
+        ]
+      },
+      "kaal_sarp": {
+        "present": true,
+        "types": [
+          "Takshak"
+        ],
+        "type_ids": [
+          "takshak"
+        ],
+        "details": {
+          "orientation": "Rahu→Ketu",
+          "method": "sign-enclosure-inclusive",
+          "rahu_sign": 3,
+          "ketu_sign": 9,
+          "rahu_house": 7,
+          "type": "Takshak",
+          "type_id": "takshak",
+          "source_tier": "External",
+          "note": "All seven grahas in the signs from Rahu forward to Ketu (inclusive)."
+        },
+        "needs_birth_time": true,
+        "interpretation_summary": "Kaal Sarp Dosha is reported when all seven grahas — Sun, Moon, Mars, Mercury, Jupiter, Venus and Saturn — sit in the signs running forward from Rahu's sign to Ketu's sign, both nodal signs included. The check is by sign, not by degree. The named type follows Rahu's house from the Lagna: Anant (1st), Kulik (2nd), Vasuki (3rd), Shankhpal (4th), Padma (5th), Mahapadma (6th), Takshak (7th), Karkotak (8th), Shankhachud (9th), Ghatak (10th), Vishdhar (11th) and Sheshnag (12th).\n\nKaal Sarp does not appear in the classical Parashari texts; it comes from later and regional tradition. There it is read as a pattern of effort and delay, felt most in the affairs of the house that holds Rahu. Treat it as one theme among many in the chart, not as a fixed outcome. The mirror pattern, with every graha from Ketu forward to Rahu, is reported separately as Kaal Amrit Yoga.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+        "keywords": [
+          "Rahu-Ketu axis",
+          "all grahas on one side",
+          "effort and delay",
+          "later tradition"
+        ],
+        "remedies": [
+          "Kaal Sarp puja, traditionally at Trimbakeshwar (Nashik) or Ujjain",
+          "Worship of Lord Shiva on Mondays",
+          "Recite the Mahamrityunjaya mantra",
+          "Rudra Abhishek on Mondays"
+        ]
+      },
+      "kaal_amrit": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "guru_chandal": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "kemadruma_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "formed": false,
+          "cancellations": [],
+          "planets_with_or_beside_moon": [
+            "Jupiter"
+          ],
+          "planets_with_or_beside_moon_ids": [
+            "jupiter"
+          ],
+          "description": "Not formed: Jupiter in the 1st, 2nd or 12th from the Moon."
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "papa_kartari": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "lagna": false,
+          "chandra": false,
+          "lagna_flanks": {
+            "twelfth": [
+              "Saturn"
+            ],
+            "twelfth_ids": [
+              "saturn"
+            ],
+            "second": []
+          },
+          "chandra_flanks": {
+            "twelfth": [],
+            "second": [
+              "Jupiter"
+            ],
+            "second_ids": [
+              "jupiter"
+            ]
+          },
+          "malefics": [
+            "Sun",
+            "Moon",
+            "Mars",
+            "Mercury",
+            "Saturn",
+            "Rahu",
+            "Ketu"
+          ],
+          "malefic_ids": [
+            "sun",
+            "moon",
+            "mars",
+            "mercury",
+            "saturn",
+            "rahu",
+            "ketu"
+          ],
+          "per_house_flags": {
+            "1": false,
+            "2": false,
+            "3": false,
+            "4": false,
+            "5": false,
+            "6": false,
+            "7": false,
+            "8": true,
+            "9": false,
+            "10": true,
+            "11": false,
+            "12": true
+          },
+          "notes": [
+            "H8 hemmed",
+            "H10 hemmed",
+            "H12 hemmed"
+          ]
+        },
+        "needs_birth_time": true,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "pitru_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "description": "No classical father's-curse combination formed.",
+          "factors": [],
+          "combinations": [],
+          "combinations_detail": [],
+          "severity": null,
+          "indicators": [
+            "Sun conjunct Mercury",
+            "Sun conjunct Ketu",
+            "Sun aspected by Rahu",
+            "9th lord (Mercury) conjunct Sun",
+            "9th lord (Mercury) conjunct Ketu",
+            "9th lord (Mercury) aspected by Rahu"
+          ],
+          "cancellations": []
+        },
+        "needs_birth_time": true,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "gandmool_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "nadi_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "note": "Nadi Dosha compares two charts; it is reported by /v1/astro/matchmaking, not for a single chart."
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "gulika": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "longitude": 76.9466296337601,
+          "sign_index": 2,
+          "sign_name": "Mithuna",
+          "sign_name_id": "gemini",
+          "house": 6,
+          "dosha_sensitive": false,
+          "portion_1based": 7,
+          "period": "day",
+          "vedic_weekday": 0
+        },
+        "needs_birth_time": true,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "kala_sarpa": {
+        "present": true,
+        "types": [
+          "Takshak"
+        ],
+        "type_ids": [
+          "takshak"
+        ],
+        "details": {
+          "orientation": "Rahu→Ketu",
+          "method": "sign-enclosure-inclusive",
+          "rahu_sign": 3,
+          "ketu_sign": 9,
+          "rahu_house": 7,
+          "type": "Takshak",
+          "type_id": "takshak",
+          "source_tier": "External",
+          "note": "All seven grahas in the signs from Rahu forward to Ketu (inclusive)."
+        },
+        "needs_birth_time": true,
+        "interpretation_summary": "Kaal Sarp Dosha is reported when all seven grahas — Sun, Moon, Mars, Mercury, Jupiter, Venus and Saturn — sit in the signs running forward from Rahu's sign to Ketu's sign, both nodal signs included. The check is by sign, not by degree. The named type follows Rahu's house from the Lagna: Anant (1st), Kulik (2nd), Vasuki (3rd), Shankhpal (4th), Padma (5th), Mahapadma (6th), Takshak (7th), Karkotak (8th), Shankhachud (9th), Ghatak (10th), Vishdhar (11th) and Sheshnag (12th).\n\nKaal Sarp does not appear in the classical Parashari texts; it comes from later and regional tradition. There it is read as a pattern of effort and delay, felt most in the affairs of the house that holds Rahu. Treat it as one theme among many in the chart, not as a fixed outcome. The mirror pattern, with every graha from Ketu forward to Rahu, is reported separately as Kaal Amrit Yoga.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+        "keywords": [
+          "Rahu-Ketu axis",
+          "all grahas on one side",
+          "effort and delay",
+          "later tradition"
+        ],
+        "remedies": [
+          "Kaal Sarp puja, traditionally at Trimbakeshwar (Nashik) or Ujjain",
+          "Worship of Lord Shiva on Mondays",
+          "Recite the Mahamrityunjaya mantra",
+          "Rudra Abhishek on Mondays"
+        ]
+      },
+      "kala_amrita": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "paap_kartari": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "lagna": false,
+          "chandra": false,
+          "lagna_flanks": {
+            "twelfth": [
+              "Saturn"
+            ],
+            "twelfth_ids": [
+              "saturn"
+            ],
+            "second": []
+          },
+          "chandra_flanks": {
+            "twelfth": [],
+            "second": [
+              "Jupiter"
+            ],
+            "second_ids": [
+              "jupiter"
+            ]
+          },
+          "malefics": [
+            "Sun",
+            "Moon",
+            "Mars",
+            "Mercury",
+            "Saturn",
+            "Rahu",
+            "Ketu"
+          ],
+          "malefic_ids": [
+            "sun",
+            "moon",
+            "mars",
+            "mercury",
+            "saturn",
+            "rahu",
+            "ketu"
+          ],
+          "per_house_flags": {
+            "1": false,
+            "2": false,
+            "3": false,
+            "4": false,
+            "5": false,
+            "6": false,
+            "7": false,
+            "8": true,
+            "9": false,
+            "10": true,
+            "11": false,
+            "12": true
+          },
+          "notes": [
+            "H8 hemmed",
+            "H10 hemmed",
+            "H12 hemmed"
+          ]
+        },
+        "needs_birth_time": true,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      }
+    },
+    "birth_time_provided": false
+  }
+}

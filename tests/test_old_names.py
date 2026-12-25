@@ -26,6 +26,7 @@ from runtime import format_tool_result, structured_markdown, tool_guard, without
 FIXTURES = Path(__file__).parent / "fixtures" / "api_answers"
 # Fields the API's own spec marks deprecated or legacy, by the tool that shows them
 # (read from https://api.asterwise.com/openapi.json on 2026-12-25).
+# Not here: `page` of the Lal Kitab remedies. Their own layout never shows it.
 DECLARED = {
     "asterwise_get_compatibility": {"breakdown"},
     "asterwise_get_dashakoot": {"breakdown", "max_per_koota"},
@@ -38,7 +39,6 @@ DECLARED = {
     "asterwise_get_crystal_by_planet": {"crystals.*.origins"},
     "asterwise_get_crystal_recommendations": {"crystals.*.origins"},
     "asterwise_get_crystal_recommendations_natal": {"crystals.*.origins"},
-    "asterwise_get_lal_kitab_remedies": {"remedies.*.remedies.*.page"},
     "asterwise_get_rudraksha": {"wearing_finger", "planets.*.wearing_finger"},
     "asterwise_get_ashtakavarga": {"after_trikona", "after_ekadhipatya"},
     "asterwise_get_western_composite": {
