@@ -73,7 +73,7 @@ def _words(value: Any, key: str = "") -> list[str]:
 
 def test_the_answers_cover_every_dosha_as_present():
     present = {k for name in FILES for k, b in _shown(name)[0].items() if b["present"]}
-    assert present == set(_shown(FILES[0])[0]) - {"nadi_dosha", "kemadruma_dosha"}
+    assert present == set(_shown(FILES[0])[0]) - {"nadi_dosha"}
 
 
 @pytest.mark.parametrize("name", FILES)

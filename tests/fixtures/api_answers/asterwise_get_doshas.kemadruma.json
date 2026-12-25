@@ -1,0 +1,443 @@
+{
+  "success": true,
+  "message": "success",
+  "data": {
+    "doshas": {
+      "mangal_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "present_by_placement": true,
+          "mars_house": 8,
+          "from_moon": true,
+          "moon_house": 4,
+          "from_venus": false,
+          "venus_house": 10,
+          "d9_present": null,
+          "d9_note": "D9 (navamsa) is not computed for Mangal Dosha; D1 only.",
+          "reference_points": [
+            "Lagna",
+            "Moon"
+          ],
+          "reference_point_ids": [
+            "ascendant",
+            "moon"
+          ],
+          "per_reference": [
+            {
+              "ref": "Lagna",
+              "ref_id": "ascendant",
+              "mars_house": 8,
+              "severity": "high",
+              "cancelled": true,
+              "cancelled_by": [
+                "Mars in own sign or exaltation",
+                "Jupiter aspects or conjoins Mars"
+              ]
+            },
+            {
+              "ref": "Moon",
+              "ref_id": "moon",
+              "mars_house": 4,
+              "severity": "lower",
+              "cancelled": true,
+              "cancelled_by": [
+                "Mars in own sign or exaltation",
+                "Jupiter aspects or conjoins Mars"
+              ]
+            }
+          ],
+          "severity": "high",
+          "cancellations": [
+            "Mars in own sign or exaltation",
+            "Jupiter aspects or conjoins Mars"
+          ],
+          "benefic_aspects_not_counted": [],
+          "notes": [],
+          "description": "Mars in a Mangal Dosha house from Lagna, Moon (D1), but Mangal Dosha is canceled: Mars in own sign or exaltation; Jupiter aspects or conjoins Mars.",
+          "retrograde_potency": false
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "shani_dosha": {
+        "present": true,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "natal_afflicted": true,
+          "natal_saturn_affliction": true,
+          "affliction_conditions": [
+            "Saturn aspected by Mars"
+          ],
+          "saturn_dignity": "neutral",
+          "saturn_house": 3,
+          "sade_sati_note": "Transit-based — see Gochar endpoint",
+          "sade_sati_from_natal": false
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": "Shani Dosha here means natal Saturn shows at least one of four afflictions: Saturn debilitated in Aries, Saturn in the 8th or 12th house from the Lagna, Saturn fully aspected by Mars, or Saturn combust. The details list which ones hold. Sade Sati, Saturn's transit over the natal Moon, is a separate transit question and is not part of this flag.\n\nSaturn stands for effort, time, duty and endurance. Tradition reads an afflicted Saturn as those themes asking for more patience and steadier work, and as rewarding sustained discipline and service. It is one factor in the chart, not a forecast of hardship.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+        "keywords": [
+          "natal Saturn",
+          "patience",
+          "discipline",
+          "endurance"
+        ],
+        "remedies": [
+          "Worship of Lord Shani on Saturdays",
+          "Light a sesame oil lamp on Saturday evenings",
+          "Donate black sesame, iron or black cloth on Saturdays",
+          "Recite the Shani Stotra or the Shani beej mantra — Om Praam Preem Praum Sah Shanaischaraya Namah",
+          "Serve elderly and underprivileged people"
+        ]
+      },
+      "shrapit_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "grahan_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "kaal_sarp": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "kaal_amrit": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "guru_chandal": {
+        "present": true,
+        "types": [
+          "Guru Chandal (with Rahu)"
+        ],
+        "type_ids": [
+          "guru_chandal_rahu"
+        ],
+        "details": {
+          "primary_conjunction": true,
+          "with_rahu": true,
+          "with_ketu": false,
+          "secondary_aspect": false,
+          "mitigated": false,
+          "description": "Jupiter in the same sign as Rahu — Guru Chandal.",
+          "source_tier": "External"
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": "Guru Chandal Dosha is reported when Jupiter shares a sign with Rahu or with Ketu; the type says which. Only the sign decides it. The details also show whether Jupiter is exalted or in his own sign, which the tradition reads as a steadier Jupiter.\n\nThe name and reading come from later tradition rather than a classical verse. Jupiter stands for wisdom, teachers, beliefs and guidance. With Rahu, the tradition reads those themes as mixed with ambition and unconventional ideas; with Ketu, as turned toward detachment and questioning of received views. It is often described as a call to choose teachers carefully and to let one's own conduct match one's ideals. It is a theme for reflection, not a judgment of character.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+        "keywords": [
+          "Jupiter with a node",
+          "teachers and beliefs",
+          "same sign",
+          "later tradition"
+        ],
+        "remedies": [
+          "Worship of Lord Vishnu on Thursdays",
+          "Recite the Guru mantra — Om Gurave Namaha",
+          "Respect and serve a trustworthy teacher",
+          "Donate yellow items on Thursdays"
+        ]
+      },
+      "kemadruma_dosha": {
+        "present": true,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "formed": true,
+          "cancellations": [],
+          "planets_with_or_beside_moon": [],
+          "kendra_from_lagna": [],
+          "description": "No graha but the Sun in the 1st, 2nd or 12th from the Moon, and no graha in a kendra from the Lagna — Kemadruma."
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": "Kemadruma Dosha is reported when no graha other than the Sun is with the Moon or in the sign on either side of it — none of Mars, Mercury, Jupiter, Venus or Saturn; Rahu and Ketu do not count — and the yoga is not canceled. It is canceled when any graha other than the Moon, the Sun included and the nodes not, occupies a kendra (the 1st, 4th, 7th or 10th house) from the Lagna. This is the classical verse rule.\n\nClassically, a Moon with no planetary company is read as a mind without support: times of feeling alone or unsettled, and uneven circumstances. The rule is strict, so the uncancelled dosha appears in few charts. Read it together with the Moon's own strength and the rest of the chart.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+        "keywords": [
+          "unsupported Moon",
+          "solitude",
+          "steadying the mind"
+        ],
+        "remedies": [
+          "Worship of the Moon (Chandra) on Mondays",
+          "Recite the Chandra mantra — Om Chandraya Namaha",
+          "Donate milk and white rice on Mondays"
+        ]
+      },
+      "papa_kartari": {
+        "present": true,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "lagna": true,
+          "chandra": false,
+          "lagna_flanks": {
+            "twelfth": [
+              "Sun",
+              "Mercury"
+            ],
+            "twelfth_ids": [
+              "sun",
+              "mercury"
+            ],
+            "second": [
+              "Jupiter",
+              "Rahu"
+            ],
+            "second_ids": [
+              "jupiter",
+              "rahu"
+            ]
+          },
+          "chandra_flanks": {
+            "twelfth": [],
+            "second": []
+          },
+          "malefics": [
+            "Sun",
+            "Mars",
+            "Mercury",
+            "Saturn",
+            "Rahu",
+            "Ketu"
+          ],
+          "malefic_ids": [
+            "sun",
+            "mars",
+            "mercury",
+            "saturn",
+            "rahu",
+            "ketu"
+          ],
+          "per_house_flags": {
+            "1": true,
+            "2": false,
+            "3": false,
+            "4": false,
+            "5": false,
+            "6": false,
+            "7": false,
+            "8": false,
+            "9": false,
+            "10": false,
+            "11": false,
+            "12": false
+          },
+          "notes": [
+            "H1 hemmed"
+          ]
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": "Papa Kartari Dosha is reported when malefics stand on both sides of the Lagna or of the Moon: one in the 12th sign from it and one in the 2nd. Malefics here are the Sun, Mars, Saturn, Rahu and Ketu, the Moon when waning, and Mercury when joined by a malefic. A combust malefic still counts. The details say whether the Lagna, the Moon or both are hemmed, and which planets stand on each side.\n\nThe image is a pair of scissors: pressure from both sides rather than a single blow. Tradition reads a hemmed Lagna as pressure on vitality and self-expression, and a hemmed Moon as pressure on peace of mind. How much it matters depends on the planets involved and on the rest of the chart, so read it as one factor, not a verdict.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+        "keywords": [
+          "hemmed Lagna",
+          "hemmed Moon",
+          "malefics on both sides"
+        ],
+        "remedies": [
+          "Strengthen the Lagna lord through its own planetary remedies",
+          "Recite the mantras of Jupiter and Venus",
+          "Worship of Lord Ganesha to remove obstacles",
+          "Donate to causes linked to the hemming planets"
+        ]
+      },
+      "pitru_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "description": "No classical father's-curse combination formed.",
+          "factors": [],
+          "combinations": [],
+          "combinations_detail": [],
+          "severity": null,
+          "indicators": [
+            "Sun in house 12",
+            "Sun aspected by Saturn",
+            "9th lord (Venus) aspected by Mars"
+          ],
+          "cancellations": []
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "gandmool_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "nadi_dosha": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "note": "Nadi Dosha compares two charts; it is reported by /v1/astro/matchmaking, not for a single chart."
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "gulika": {
+        "present": true,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "longitude": 170.57696921073781,
+          "sign_index": 5,
+          "sign_name": "Kanya",
+          "sign_name_id": "virgo",
+          "house": 1,
+          "dosha_sensitive": true,
+          "portion_1based": 3,
+          "period": "day",
+          "vedic_weekday": 4
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": "Gulika, also called Mandi, is not a planet but a calculated point linked to Saturn. The day, from sunrise to sunset, or the night, from sunset to the next sunrise, is divided into eight equal parts, each ruled in weekday order. By day the count starts from the weekday's lord, by night from the fifth lord counted from it. Gulika is the Ascendant rising at the start of Saturn's part, and the weekday runs from sunrise to sunrise. The dosha is reported when Gulika falls in the 1st, 5th, 7th, 8th or 9th house from the Lagna.\n\nTradition treats Gulika as a sensitive, Saturn-like point: the house it occupies is read as an area that asks for extra care and patience, and planets joined with it as taking on some of that weight. It is one factor in the chart and depends on an accurate birth time.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+        "keywords": [
+          "upagraha",
+          "Saturn's point",
+          "Mandi",
+          "birth-time sensitive"
+        ],
+        "remedies": [
+          "Worship of Lord Shiva on Saturdays",
+          "Recite the Mahamrityunjaya mantra",
+          "Donate sesame oil and black sesame on Saturdays"
+        ]
+      },
+      "kala_sarpa": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "kala_amrita": {
+        "present": false,
+        "types": [],
+        "type_ids": [],
+        "details": {},
+        "needs_birth_time": false,
+        "interpretation_summary": null,
+        "keywords": null,
+        "remedies": null
+      },
+      "paap_kartari": {
+        "present": true,
+        "types": [],
+        "type_ids": [],
+        "details": {
+          "lagna": true,
+          "chandra": false,
+          "lagna_flanks": {
+            "twelfth": [
+              "Sun",
+              "Mercury"
+            ],
+            "twelfth_ids": [
+              "sun",
+              "mercury"
+            ],
+            "second": [
+              "Jupiter",
+              "Rahu"
+            ],
+            "second_ids": [
+              "jupiter",
+              "rahu"
+            ]
+          },
+          "chandra_flanks": {
+            "twelfth": [],
+            "second": []
+          },
+          "malefics": [
+            "Sun",
+            "Mars",
+            "Mercury",
+            "Saturn",
+            "Rahu",
+            "Ketu"
+          ],
+          "malefic_ids": [
+            "sun",
+            "mars",
+            "mercury",
+            "saturn",
+            "rahu",
+            "ketu"
+          ],
+          "per_house_flags": {
+            "1": true,
+            "2": false,
+            "3": false,
+            "4": false,
+            "5": false,
+            "6": false,
+            "7": false,
+            "8": false,
+            "9": false,
+            "10": false,
+            "11": false,
+            "12": false
+          },
+          "notes": [
+            "H1 hemmed"
+          ]
+        },
+        "needs_birth_time": false,
+        "interpretation_summary": "Papa Kartari Dosha is reported when malefics stand on both sides of the Lagna or of the Moon: one in the 12th sign from it and one in the 2nd. Malefics here are the Sun, Mars, Saturn, Rahu and Ketu, the Moon when waning, and Mercury when joined by a malefic. A combust malefic still counts. The details say whether the Lagna, the Moon or both are hemmed, and which planets stand on each side.\n\nThe image is a pair of scissors: pressure from both sides rather than a single blow. Tradition reads a hemmed Lagna as pressure on vitality and self-expression, and a hemmed Moon as pressure on peace of mind. How much it matters depends on the planets involved and on the rest of the chart, so read it as one factor, not a verdict.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+        "keywords": [
+          "hemmed Lagna",
+          "hemmed Moon",
+          "malefics on both sides"
+        ],
+        "remedies": [
+          "Strengthen the Lagna lord through its own planetary remedies",
+          "Recite the mantras of Jupiter and Venus",
+          "Worship of Lord Ganesha to remove obstacles",
+          "Donate to causes linked to the hemming planets"
+        ]
+      }
+    },
+    "birth_time_provided": true
+  }
+}
