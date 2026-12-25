@@ -81,7 +81,7 @@ PARAM_DESCRIPTIONS: dict[str, str] = {
     "intention": "Purpose for the recommendation, e.g. 'protection', 'focus', 'love'.",
     "limit": "Maximum number of results to return.",
     "category": "Category to filter by. Omit to include every category.",
-    "moon_sign": "Vedic moon sign (rashi), in Sanskrit or English, e.g. 'Vrishabha' or 'Taurus'.",
+    "moon_sign": "Vedic moon sign (rashi) by its English name, e.g. 'Taurus' for Vrishabha.",
     "sun_sign": "Western sun sign in English, e.g. 'Aries'.",
     "sign1": "First zodiac sign, e.g. 'Aries'.",
     "sign2": "Second zodiac sign, e.g. 'Libra'.",
