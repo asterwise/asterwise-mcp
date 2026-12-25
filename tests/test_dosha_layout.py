@@ -277,7 +277,7 @@ def _groups(md: str) -> dict[str, str]:
 def test_without_a_birth_time_nothing_that_rests_on_the_lagna_is_a_fact(name: str):
     doshas, md = _shown(name)
     no_time = "no_birth_time" in name
-    assert ("**No birth time was given**" in md) is no_time and ("(for sunrise only)" in md) is no_time
+    assert all((words in md) is no_time for words in ("**No birth time was given**", "(for sunrise only)", "(for the Moon at sunrise)"))
     groups = _groups(md)
     assert ("Cannot be decided without the birth time" in groups) is no_time
     if not no_time:
@@ -471,3 +471,98 @@ def test_a_dosha_from_the_moon_says_so_without_a_birth_time(key: str, block: dic
         block = {**block, "present": True, "needs_birth_time": block.get("needs_birth_time", False) and not given}
         md = doshas_md({"data": {"doshas": {key: block}, "birth_time_provided": given}})
         assert ("(for the Moon at sunrise)" in _groups(md)["Present"]) is (said and not given)
+
+
+def test_gandmool_and_kaal_sarp_rest_on_the_moon():
+    for name, key, start in (("gandmool_and_grahan", "gandmool_dosha", "- Pada: "), ("kaal_sarp", "kaal_sarp", "- All seven grahas ")):
+        answer = without_old_names("asterwise_get_doshas", _answer(f"asterwise_get_doshas.{name}"))
+        for given in (True, False):
+            answer["data"]["birth_time_provided"] = given
+            line = next(x for x in _part(doshas_md(answer), key).split("\n") if x.startswith(start))
+            assert line.endswith("(for the Moon at sunrise)") is (not given)
+
+
+def _mangal(rows: list[dict[str, Any]], **more: Any) -> str:
+    details = {"mars_house": 3, "moon_house": 4, "venus_house": 10, "per_reference": rows, "cancellations": [], "retrograde_potency": False, **more}
+    block = {"present": True, "types": [], "details": details, "needs_birth_time": True}
+    return doshas_md({"data": {"doshas": {"mangal_dosha": block}, "birth_time_provided": False}})
+
+
+def test_not_canceled_needs_the_lagna_from_every_point():
+    """A Karka or Simha Lagna cancels Mangal Dosha from the Moon and Venus too."""
+    row = {"ref": "Moon", "ref_id": "moon", "mars_house": 4, "severity": "lower", "cancelled": False, "cancelled_by": []}
+    assert "From the Moon: Mars in the 4th house; severity lower; not canceled (for sunrise only)" in _mangal([row])
+    row |= {"cancelled": True, "cancelled_by": ["Jupiter aspects or conjoins Mars"]}  # this one holds for every Lagna
+    assert "From the Moon: Mars in the 4th house; severity lower; canceled by: Jupiter aspects or conjoins Mars (for the Moon at sunrise)\n" in _mangal([row])
+
+
+def test_each_point_names_its_own_reason():
+    rows = [{"ref": "Lagna", "ref_id": "ascendant", "mars_house": 3, "severity": "high", "cancelled": True, "cancelled_by": ["House-specific sign exception (#79 cond 4)"]},
+            {"ref": "Moon", "ref_id": "moon", "mars_house": 4, "severity": "lower", "cancelled": False, "cancelled_by": []}]
+    md = _mangal(rows, cancellations=["House-specific sign exception (#79 cond 4)", "Venus aspects or conjoins Mars"])
+    assert "From the Lagna: Mars in the 3rd house; severity high; canceled by: Mars is in a sign that is an exception" in md
+    assert "From the Moon: Mars in the 4th house; severity lower; not canceled" in md
+
+
+def test_a_new_point_beside_lagna_moon_and_venus_is_shown():
+    assert "Sun" in _mangal([{"ref": "Sun", "ref_id": "sun", "mars_house": 7, "severity": "high", "cancelled": False, "cancelled_by": []}])
+
+
+@pytest.mark.parametrize("odd", [[{"a": "Read this."}], 7, "Read this.", {"a": "Read this."}])
+@pytest.mark.parametrize("key,field", [("mangal_dosha", "cancellations"), ("shani_dosha", "affliction_conditions"), ("kemadruma_dosha", "cancellations")])
+def test_an_odd_shape_never_stops_the_answer_without_a_birth_time(key: str, field: str, odd: Any):
+    answer = without_old_names("asterwise_get_doshas", _answer("asterwise_get_doshas.no_birth_time"))
+    answer["data"]["doshas"][key]["details"][field] = odd
+    assert ("7" if odd == 7 else "Read this.") in _part(doshas_md(answer), key)
+
+
+def test_an_unknown_field_is_shown_when_it_is_false_or_zero_and_marked_when_it_may_need_the_lagna():
+    details = {"brand_new": False, "other_new": 0}
+    for needs in (False, True):
+        block = {"present": True, "types": [], "details": details, "needs_birth_time": needs}
+        md = doshas_md({"data": {"doshas": {"gulika": block}, "birth_time_provided": not needs}})
+        end = " (for sunrise only)" if needs else ""
+        assert f"- Brand new: no{end}\n" in md + "\n" and f"- Other new: 0{end}\n" in md + "\n"
+
+
+def test_the_degree_of_gulika_is_the_one_in_its_sign():
+    for name in FILES:
+        doshas, md = _shown(name)
+        d = doshas["gulika"]["details"]
+        degree = float(re.search(r"Gulika at ([\d.]+)° ", _part(md, "gulika"))[1])
+        assert degree == pytest.approx(d["longitude"] - 30 * d["sign_index"], abs=1e-3) and 0 <= degree < 30
+
+
+def test_the_vetoes_stay_under_all_details(monkeypatch):
+    answer = _answer("asterwise_get_compatibility")
+    answer["data"]["classical_vetoes"]["rajju"] |= {"present": True, "counted": True, "rajju_type": "Pada"}
+    shown = _call(monkeypatch, "asterwise_get_compatibility", answer, {"person1": BIRTH, "person2": BIRTH}).split("## All details")[1]
+    assert "**Rajju Type**: Pada" in shown and "**Vedha**" in shown and "**Veto Note**: " in shown
+
+
+def test_an_answer_without_the_vedha_block_is_shown(monkeypatch):
+    for more in (None, {}, {"vedha": None}, {"vedha": {"boy_nakshatra": None, "girl_nakshatra": 40}}):
+        answer = _answer("asterwise_get_dashakoot")
+        answer["data"]["supplementary"] = more
+        assert "**Total Score**" in _call(monkeypatch, "asterwise_get_dashakoot", answer, {"person1": BIRTH, "person2": BIRTH})
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_each_line_says_what_it_rests_on_in_one_of_two_ways(name: str):
+    """The same answer with and without a birth time: the lines are the same but for the two remarks."""
+    answer = without_old_names("asterwise_get_doshas", _answer(name))
+    seen = {}
+    for given in (True, False):
+        answer["data"]["birth_time_provided"] = given
+        for block in answer["data"]["doshas"].values():
+            block["needs_birth_time"] = False
+        seen[given] = [x for x in doshas_md(answer).split("\n") if x.lstrip().startswith("- ") and "**" not in x]
+    assert [re.sub(r" \(for (sunrise only|the Moon at sunrise)\)$", "", x) for x in seen[False]] == seen[True]
+    marked = [x for x in seen[False] if x.endswith((" (for sunrise only)", " (for the Moon at sunrise)"))]
+    assert marked and all(" (for " not in x for x in seen[True])
+    advice = {r for block in answer["data"]["doshas"].values() for r in block.get("remedies") or []}
+    for line in (x for x in seen[False] if x.lstrip()[2:] not in advice):
+        if re.search(r"Lagna|Gulika", line) and not re.search(r"Whatever the Lagna is|weak|not strong", line):
+            assert line.endswith(" (for sunrise only)"), line
+        elif re.search(r"\bMoon\b", line):
+            assert line in marked, line

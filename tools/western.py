@@ -771,7 +771,7 @@ def register(mcp: FastMCP) -> None:
             "response_format=json serialises the complete response as indented JSON.\n"
             "response_format=markdown renders the same data as a human-readable report.\n"
             "The API returns the two planets of an aspect under two names each; markdown shows planet_a and planet_b, "
-            "json also has person1_planet and person2_planet until 2027-02-01.\n\n"
+            "json also has them as person1_planet and person2_planet.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "MEDIUM_COMPUTE (~600ms)\n\n"
             "SECTION: ERROR CONTRACT\n"

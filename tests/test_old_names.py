@@ -1,8 +1,8 @@
 """A field the API returns under an old and a new name is shown once in a chat answer.
 
 Found 2026-12-25: a kundli made in a chat listed Kaal Sarp and Kala Sarpa as two
-doshas. The API returns three renamed doshas, and the old fields of eleven more
-tools, beside the new ones until 2027-02-01 so that code keeps working; a reader
+doshas. The API returns three renamed doshas, and the old fields of fifteen more
+tools, beside the new ones so that code keeps working (some until 2027-02-01); a reader
 sees each as a second item. The answers in tests/fixtures/api_answers are real
 answers of the API code for made-up births.
 """
@@ -127,7 +127,7 @@ def test_renamed_doshas_say_the_same_under_both_names(name: str):
 
 @pytest.mark.parametrize("name", FILES)
 def test_json_is_the_api_answer_with_both_names(name: str):
-    """Programs read the JSON; the API promised both names until 2027-02-01."""
+    """Programs read the JSON; the API keeps both names, the renamed doshas and kootas until 2027-02-01."""
     tool, answer = name.split(".")[0], _answer(name)
     shown = json.loads(_show(tool, answer, ResponseFormat.JSON))
     for old in OLD_FIELDS[tool]:
@@ -210,7 +210,7 @@ def _doshas(name: str) -> tuple[dict[str, Any], str]:
 @pytest.mark.parametrize("name", [f for f in FILES if f.startswith("asterwise_get_doshas")])
 def test_each_dosha_is_listed_once_and_nothing_is_empty(name: str):
     doshas, md = _doshas(name)
-    head = md.split("\n###")[0]
+    head = "\n".join(x for x in md.split("\n###")[0].split("\n") if x.startswith("- **"))
     for key in doshas:
         label = {"kaal_sarp": "Kaal Sarp Dosha", "kaal_amrit": "Kaal Amrit Yoga", "guru_chandal": "Guru Chandal Dosha"}.get(
             key, key.replace("_", " ").title())
@@ -284,3 +284,10 @@ def test_ids_beside_their_name_and_nulls_are_left_out_and_nothing_else():
     assert without_ids_and_nulls(data) == {"lord": "Sun", "types": ["A"], "code_id": "x", "none_missing": [], "zero": 0, "no": False,
                                            "tara_id": "pratyak", "rows": [{"rajju": "Pada"}]}
     assert data == before
+
+
+def test_the_same_numbers_under_other_kootas_are_not_the_same_answer():
+    data = {"data": {"breakdown": {"Varna": 1, "Vashya": 0}, "kootas": {"varna": 0, "vashya": 1}}}
+    assert without_old_names("asterwise_get_compatibility", data) == data
+    data["data"]["kootas"] = {"varna": 1, "vashya": 0}
+    assert without_old_names("asterwise_get_compatibility", data) == {"data": {"kootas": {"varna": 1, "vashya": 0}}}

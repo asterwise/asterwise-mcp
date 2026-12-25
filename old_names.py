@@ -1,10 +1,10 @@
 """Old field names the REST API still returns beside the new ones.
 
-The API renamed some fields in November 2026 and returns both forms until
-2027-02-01, so code written against the old names keeps working. In a chat
-answer the same thing under two names reads as two things, so the readable
-(markdown) answer shows the new name only. The JSON answer is the API's own
-and keeps both until the API drops the old ones.
+The API keeps an old field beside its new form, so code written against the old
+name keeps working: the old names of doshas and kootas and the crystals'
+``origins`` until 2027-02-01, the others with no announced end. In a chat answer
+the same thing under two names reads as two things, so the readable (markdown)
+answer shows the new name only. The JSON answer is the API's own and keeps both.
 
 An old field is left out only when its new form is in the same answer and says
 the same, so nothing can be lost if the API changes first. ``None`` means the
@@ -59,8 +59,8 @@ _MAY_DIFFER = frozenset({"lo_shu_plane", "emotional_plane", "will_plane", "bhinn
 
 
 def _says(value: Any) -> Any:
-    """What a field says, whatever its own keys are called (``Dinam`` or ``dina``)."""
-    return sorted(repr(v) for v in value.values()) if isinstance(value, dict) else value
+    """What a field says, whatever its own keys are called (``Dinam`` or ``dina``); the API sends both in one order."""
+    return [repr(v) for v in value.values()] if isinstance(value, dict) else value
 
 
 def _replaced(node: dict[str, Any], old: str, new: str) -> bool:
