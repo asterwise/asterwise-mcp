@@ -22,6 +22,7 @@ from models import (
 from tools import panchanga_texts as texts
 from runtime import (
     compact_description,
+    drop_keys,
     tool_guard,
     format_tool_result,
     invalid_params,
@@ -107,6 +108,11 @@ def _lk_remedies_md(data: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+# A birth chart does not work out which dasha runs today: the API sends "no" for all nine
+# planets, and a reader would take that as a fact. asterwise_get_dasha answers the question.
+NOT_WORKED_OUT = frozenset({"dasha_active", "dasha_note"})
+
+
 def _natal_table_md(data: dict[str, Any]) -> str:
     planets = data.get("planets") or data.get("positions")
     if planets is None and isinstance(data.get("chart"), dict):
@@ -170,7 +176,7 @@ def register(mcp: FastMCP) -> None:
                 timeout=20.0,
             )
             return format_tool_result(
-                data,
+                drop_keys(data, NOT_WORKED_OUT),
                 response_format,
                 _natal_table_md,
             )
