@@ -59,40 +59,39 @@ class BirthData(BaseModel):
     time: str | None = Field(
         default=None,
         description=(
-            "Birth time HH:MM (24h), e.g. '06:45'. Omit if unknown (a sunrise chart is "
-            "used and birth_time_provided=false); '00:00' is read as midnight, not as unknown."
+            "Birth time HH:MM (24h). Omit if unknown: a sunrise chart is used and "
+            "birth_time_provided=false. '00:00' is read as midnight, not as unknown."
         ),
         pattern=r"^\d{2}:\d{2}$",
     )
     lat: float = Field(
         ...,
-        description="Latitude in decimal degrees, north positive (Mumbai 19.076).",
+        description="Latitude in decimal degrees, north positive.",
         ge=-90.0,
         le=90.0,
     )
     lon: float = Field(
         ...,
-        description="Longitude in decimal degrees, east positive (Mumbai 72.8777).",
+        description="Longitude in decimal degrees, east positive.",
         ge=-180.0,
         le=180.0,
     )
     person_name: str = Field(
         default="Chart",
-        description="Person's name, used in labels only.",
+        description="Name, used in labels only.",
     )
     timezone: str = Field(
         default="Asia/Kolkata",
         description=(
-            "IANA timezone of the birth place, e.g. 'Asia/Kolkata', 'America/New_York', "
-            "'Europe/London'. Default: Asia/Kolkata"
+            "IANA timezone of the birth place, e.g. 'America/New_York'. "
+            "Default: Asia/Kolkata"
         ),
     )
     ayanamsa: AyanamsaType = Field(
         default=AyanamsaType.LAHIRI,
         description=(
-            "Ayanamsa system for sidereal calculations. "
-            "'lahiri' (default, recommended for Vedic), "
-            "'kp' (Krishnamurti Paddhati), 'raman', 'tropical' (Western)"
+            "Zodiac: lahiri (default, usual for Vedic), kp or raman are sidereal; "
+            "tropical is Western."
         ),
     )
 
@@ -140,7 +139,7 @@ class BirthData(BaseModel):
 
 
 class TimedBirthData(BirthData):
-    """Birth data for tools that need the exact birth time (no sunrise fallback)."""
+    """Birth data with an exact birth time."""
 
     # Their API endpoints reject a request without a time, so it is required
     # here instead of failing upstream as INTERNAL_ERROR.
@@ -148,8 +147,8 @@ class TimedBirthData(BirthData):
     time: str = Field(
         ...,
         description=(
-            "Birth time HH:MM (24h), e.g. '06:45'. Required: this tool has no sunrise "
-            "fallback. '00:00' is read as midnight, not as an unknown time."
+            "Birth time HH:MM (24h). Required: this tool has no sunrise fallback. "
+            "'00:00' is read as midnight, not as unknown."
         ),
         pattern=r"^\d{2}:\d{2}$",
     )
@@ -166,35 +165,32 @@ class WesternBirthData(BaseModel):
 
     date: str = Field(
         ...,
-        description="Birth date in YYYY-MM-DD format. Example: '1985-11-12'",
+        description="Birth date YYYY-MM-DD.",
         pattern=r"^\d{4}-\d{2}-\d{2}$",
     )
     time: str = Field(
         ...,
-        description="Birth time in HH:MM format (24-hour). Example: '06:45'",
+        description="Local birth time HH:MM (24h).",
         pattern=r"^\d{2}:\d{2}$",
     )
     lat: float = Field(..., ge=-90.0, le=90.0,
-        description="Birth latitude in decimal degrees. North positive.")
+        description="Latitude in decimal degrees, north positive.")
     lon: float = Field(..., ge=-180.0, le=180.0,
-        description="Birth longitude in decimal degrees. East positive.")
+        description="Longitude in decimal degrees, east positive.")
     person_name: str = Field(
         default="Chart",
-        description="Name of the person. Example: 'Arjun Mehta'",
+        description="Name, used in labels only.",
     )
     timezone: str = Field(
         default="UTC",
         description=(
-            "IANA timezone. Examples: 'Asia/Kolkata', 'America/New_York', "
-            "'Europe/Rome', 'UTC'. Default: UTC"
+            "IANA timezone of the birth place, e.g. 'Europe/Rome'. Default: UTC"
         ),
     )
     house_system: HouseSystem = Field(
         default=HouseSystem.PLACIDUS,
         description=(
-            "House system for Western chart. "
-            "'placidus' (default, most common), "
-            "'koch', 'equal', 'whole_sign'"
+            "House system: placidus (default), koch, equal or whole_sign."
         ),
     )
 
@@ -398,7 +394,14 @@ class PrashnaInput(BaseModel):
         extra="forbid",
     )
 
-    question: str = Field(..., min_length=1)
+    question: str = Field(
+        ...,
+        min_length=1,
+        description=(
+            "Topic of the question, one word of: self, wealth, siblings, property, children, "
+            "health, marriage, death, travel, career, gains, loss."
+        ),
+    )
     date: str = Field(
         ...,
         description="Date the question was asked, YYYY-MM-DD, local to `timezone`.",

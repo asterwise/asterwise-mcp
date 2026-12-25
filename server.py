@@ -41,6 +41,7 @@ init_sentry()
 from auth import TOKEN_TTL, create_token, looks_like_jwt, resolve_bearer_token
 from client import get_client
 from errors import AsterwiseAPIError
+from tool_list import CompactToolList
 from tools import (
     angel_numbers, crystals, dasha, dreams, horoscope, matchmaking, natal,
     numerology, numerology_gaps, panchanga, panchanga_ext, tarot, vedic_reference,
@@ -676,6 +677,7 @@ class _RenamedToolMiddleware(Middleware):
 
 
 mcp.add_middleware(_RenamedToolMiddleware())
+mcp.add_middleware(CompactToolList())
 
 
 def _register_tools() -> None:
