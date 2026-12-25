@@ -1,0 +1,100 @@
+{
+ "success": true,
+ "message": "success",
+ "data": {
+  "total_score": 25.5,
+  "breakdown": {
+   "Varna": 0.0,
+   "Vashya": 1.0,
+   "Tara": 1.5,
+   "Yoni": 4.0,
+   "GrahaMaitri": 5.0,
+   "Gana": 6.0,
+   "Bhakoot": 0.0,
+   "Nadi": 8.0
+  },
+  "kootas": {
+   "varna": 0.0,
+   "vashya": 1.0,
+   "tara": 1.5,
+   "yoni": 4.0,
+   "graha_maitri": 5.0,
+   "gana": 6.0,
+   "bhakoot": 0.0,
+   "nadi": 8.0
+  },
+  "compatibility_level": "Ordinary",
+  "compatibility_level_id": null,
+  "doshas": {
+   "bhakoot_dosha": true,
+   "bhakoot_dosha_type": "Shadashtak",
+   "varna_dosha": true,
+   "bhakoot_dosha_type_id": "shadashtak"
+  },
+  "dosha_cancellations": {
+   "bhakoot_dosha_cancelled": true
+  },
+  "analysis": {
+   "major_doshas": 1,
+   "cancelled_doshas": 1,
+   "verdict_reason": "Bhakoot Dosha",
+   "recommendation": "Weigh each dosha note with both full birth charts before deciding."
+  },
+  "classical_vetoes": {
+   "has_veto": false,
+   "exception": null,
+   "vedha": {
+    "present": false,
+    "counted": false,
+    "description": "No Vedha: the two Moon nakshatras are not an opposed pair."
+   },
+   "rajju": {
+    "present": false,
+    "counted": false,
+    "description": "Different Rajju groups: no Rajju Dosha.",
+    "rajju_type": null
+   },
+   "veto_note": "Neither Rajju nor Vedha is present."
+  },
+  "mangal_compatibility": {
+   "person_a_manglik": false,
+   "person_a_severity": null,
+   "person_a_cancellations": [
+    "Jupiter aspects or conjoins Mars"
+   ],
+   "person_b_manglik": false,
+   "person_b_severity": null,
+   "person_b_cancellations": [],
+   "match_status": "none_manglik",
+   "description": "Neither partner has Mangal Dosha. No consideration required."
+  },
+  "supplementary_checks": {
+   "mahendra": {
+    "is_auspicious": false,
+    "distance": 14,
+    "description": "Mahendra is not favorable: this check adds no support, and it does no harm."
+   },
+   "stree_deergha": {
+    "distance": 14,
+    "quality": "average",
+    "is_favorable": false,
+    "description": "Stree Deergha count is 14 (9-15 inclusive): average by the classical rule."
+   }
+  },
+  "compatibility_narrative": {
+   "overall": "Ordinary compatibility with a Guna Milan score of 25.5/36, due to Bhakoot Dosha. The relationship requires conscious effort and mutual understanding to thrive.",
+   "strengths": [
+    "Nadi Koota perfect (8/8) — constitutional and genetic compatibility is excellent. No health conflicts indicated.",
+    "Gana Koota perfect (6/6) — temperaments and behavioral patterns are fully compatible.",
+    "Graha Maitri perfect (5/5) — excellent mental wavelength and intellectual harmony.",
+    "Yoni Koota perfect (4/4) — strong physical and intimate compatibility."
+   ],
+   "concerns": [
+    "Bhakoot Dosha (cancelled): a classical exception cancels it, but the match still scores 0 of 7 Bhakoot points, and the band follows the points.",
+    "Low Varna score — spiritual and value-orientation compatibility."
+   ],
+   "recommendation": "Weigh each dosha note with both full birth charts before deciding."
+  },
+  "birth_time_provided": true
+ }
+}

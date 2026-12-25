@@ -29,6 +29,10 @@ class FestivalCategory(str, Enum):
     PERIOD = "period"
 
 
+# The API gives this period under both names (the same times); it is shown once.
+TAMIL_MARKDOWN_LABELS = {"yamagandam": "Yamagandam (in Tamil: Emagandam)"}
+
+
 def register(mcp: FastMCP) -> None:
 
     @mcp.tool(
@@ -66,7 +70,7 @@ def register(mcp: FastMCP) -> None:
             return format_tool_result(
                 data,
                 response_format,
-                lambda d: structured_markdown("Tamil Panchanga", d),
+                lambda d: structured_markdown("Tamil Panchanga", d, labels=TAMIL_MARKDOWN_LABELS),
             )
 
     @mcp.tool(
