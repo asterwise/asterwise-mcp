@@ -9,7 +9,7 @@ from fastmcp import Client
 import client as client_mod
 from context import set_request_api_key
 from server import mcp
-from tool_list import without_null_unions
+from tool_list import CHOICES, with_choices, without_null_unions
 
 BIRTH = {"date": "1990-05-15", "time": "14:30", "lat": 28.6139, "lon": 77.209, "timezone": "Asia/Kolkata"}
 
@@ -102,3 +102,43 @@ async def test_null_and_left_out_mean_the_same(extra):
 async def test_wrong_input_is_still_refused():
     result, calls = await _call("asterwise_get_natal_chart", {"birth": {**BIRTH, "date": "15/05/1990"}})
     assert result.isError and calls == []
+
+
+def _inputs(schema: Any, name: str) -> list[dict[str, Any]]:
+    """Every input called ``name``, at any depth."""
+    if isinstance(schema, list):
+        return [hit for item in schema for hit in _inputs(item, name)]
+    if not isinstance(schema, dict):
+        return []
+    properties = schema.get("properties")
+    own = [properties[name]] if isinstance(properties, dict) and name in properties else []
+    return own + [hit for value in schema.values() for hit in _inputs(value, name)]
+
+
+def test_choices_are_added_to_a_copy():
+    schema = {"properties": {"a": {"properties": {"suit": {"type": "string"}}}, "b": {"type": "string"}}}
+    before = repr(schema)
+    shown = with_choices(schema, {"suit": ("cups", "wands")})
+    assert shown["properties"]["a"]["properties"]["suit"] == {"type": "string", "enum": ["cups", "wands"]}
+    assert shown["properties"]["b"] == {"type": "string"}
+    assert repr(schema) == before
+
+
+async def test_every_choice_list_belongs_to_a_real_string_input():
+    listed = {t.name: t for t in await mcp.list_tools()}
+    own = {t.name: t for t in await mcp.list_tools(run_middleware=False)}
+    for tool, inputs in CHOICES.items():
+        for name, words in inputs.items():
+            shown = _inputs(listed[tool].parameters, name)
+            assert len(shown) == 1, (tool, name)
+            assert shown[0]["enum"] == list(words) and len(set(words)) == len(words), (tool, name)
+            assert shown[0]["type"] == "string", (tool, name)
+            assert shown[0].get("default", words[0]) in words, (tool, name)
+            assert "enum" not in repr(_inputs(own[tool].parameters, name)), (tool, name)  # else drop it here
+
+
+@pytest.mark.parametrize("sign", ["Leo", "leo"])
+async def test_a_choice_list_does_not_make_calls_stricter(sign):
+    result, calls = await _call("asterwise_get_western_zodiac_compatibility", {"sign1": sign, "sign2": "Libra"})
+    assert not result.isError, result.content
+    assert calls

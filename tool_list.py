@@ -9,6 +9,9 @@ tools/list and the server card show. Calls are untouched:
   client that remembers the old list keeps working.
 - An optional input reads as its own type, not as "that type or null". Leaving
   it out has always been the way to skip it, and a null is still accepted.
+- An input that only takes certain words lists them as an ``enum``, so a client
+  never has to read them out of a sentence. Calls stay as forgiving as before
+  ("leo" and "Leo" both work): only the list shows the enum.
 """
 
 from __future__ import annotations
@@ -18,6 +21,44 @@ from typing import Any
 from fastmcp.server.middleware import Middleware
 
 _NULL = {"type": "null"}
+
+_SIGNS = (
+    "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
+    "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces",
+)
+_VEDIC_PLANETS = ("Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu")
+_WESTERN_PLANETS = (
+    "Sun", "Moon", "Mercury", "Venus", "Mars",
+    "Jupiter", "Saturn", "Uranus", "Neptune", "Pluto",
+)
+
+# Tool -> input -> the words the API takes. tests/test_tool_list.py keeps every
+# name here in step with the real tools.
+CHOICES: dict[str, dict[str, tuple[str, ...]]] = {
+    "asterwise_get_prashna_chart": {
+        "question": (
+            "self", "wealth", "siblings", "property", "children", "health",
+            "marriage", "death", "travel", "career", "gains", "loss",
+        )
+    },
+    "asterwise_get_western_horary": {
+        "house_system": ("placidus", "koch", "equal", "whole_sign")
+    },
+    "asterwise_get_tarot_suit": {"suit": ("wands", "cups", "swords", "pentacles")},
+    "asterwise_get_crystal_by_planet": {"planet": _VEDIC_PLANETS},
+    "asterwise_get_crystal_recommendations": {
+        "chakra": (
+            "Root", "Sacral", "Solar Plexus", "Heart", "Throat", "Third Eye", "Crown",
+        ),
+        "zodiac_sign": _SIGNS,
+    },
+    "asterwise_get_planet_nature": {"planet": _VEDIC_PLANETS},
+    "asterwise_get_puja_suggestions": {"planet": _VEDIC_PLANETS},
+    "asterwise_get_rudraksha": {"planet": _VEDIC_PLANETS},
+    "asterwise_get_western_horoscope": {"sun_sign": _SIGNS},
+    "asterwise_get_western_planetary_return": {"planet": _WESTERN_PLANETS},
+    "asterwise_get_western_zodiac_compatibility": {"sign1": _SIGNS, "sign2": _SIGNS},
+}
 
 
 def without_null_unions(schema: Any) -> Any:
@@ -40,11 +81,34 @@ def without_null_unions(schema: Any) -> Any:
     return {key: without_null_unions(value) for key, value in schema.items()}
 
 
+def with_choices(schema: Any, choices: dict[str, tuple[str, ...]]) -> Any:
+    """Add ``enum`` to the named inputs, at every depth. Returns a new schema."""
+    if isinstance(schema, list):
+        return [with_choices(item, choices) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out = {key: with_choices(value, choices) for key, value in schema.items()}
+    properties = out.get("properties")
+    if isinstance(properties, dict):
+        for name, words in choices.items():
+            if isinstance(properties.get(name), dict):
+                properties[name] = {**properties[name], "enum": list(words)}
+    return out
+
+
+def listed_schema(name: str, schema: Any) -> Any:
+    """One tool's input schema as the tool list shows it."""
+    return with_choices(without_null_unions(schema), CHOICES.get(name, {}))
+
+
 class CompactToolList(Middleware):
     async def on_list_tools(self, context, call_next):
         return [
             tool.model_copy(
-                update={"output_schema": None, "parameters": without_null_unions(tool.parameters)}
+                update={
+                    "output_schema": None,
+                    "parameters": listed_schema(tool.name, tool.parameters),
+                }
             )
             for tool in await call_next(context)
         ]
