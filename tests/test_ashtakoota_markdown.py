@@ -90,12 +90,6 @@ def test_codes_and_rule_numbers_are_said_in_words(field, value, words):
     assert _in_words({field: value}) == {field: words}
 
 
-def test_a_veto_among_the_concerns_is_a_line_like_the_others():
-    veto = {"veto_type": "Rajju", "severity": "critical", "description": "Rajju Dosha (Kati, waist group).", "body_part": "Kati"}
-    said = _in_words({"concerns": ["Low Varna score.", veto, {"another": "shape"}]})["concerns"]
-    assert said == ["Low Varna score.", "Rajju, counted against the match (severity: critical): Rajju Dosha (Kati, waist group).", {"another": "shape"}]
-
-
 @pytest.mark.parametrize("tool", ["compatibility", "dashakoot", "porutham", "thirumana_porutham"])
 def test_no_code_of_the_api_is_left_in_a_matching_answer(tool):
     answers = Path(__file__).parent / "fixtures" / "api_answers"

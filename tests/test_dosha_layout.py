@@ -667,3 +667,74 @@ def test_a_severity_is_not_said_to_come_from_a_canceled_point():
     assert line(True) == "Severity: lower"
     details["per_reference"] = [{**row, "cancelled": False, "cancelled_by": []}, moon]
     assert line(True) == "Severity: lower (taken from the Lagna)"
+
+
+@pytest.mark.parametrize("times", [1, 5])
+@pytest.mark.parametrize("name", ["Rajju", "Vedha"])
+def test_a_text_at_the_top_is_not_said_or_pointed_to_again(name, times, monkeypatch):
+    """The API repeats a counted Rajju or Vedha under the concerns; from 240 characters on the repeat is a pointer."""
+    answer = _answer("asterwise_get_compatibility")
+    text = (f"{name} Dosha (Kati): both Moon nakshatras are in one group. " * times).strip()
+    answer["data"]["classical_vetoes"][name.lower()] |= {"present": True, "counted": True, "description": text}
+    veto = {"veto_type": name, "severity": "critical", "description": text, "body_part": "Kati"}
+    answer["data"]["compatibility_narrative"]["concerns"].append(veto)
+    shown = _call(monkeypatch, "asterwise_get_compatibility", answer, {"person1": BIRTH, "person2": BIRTH})
+    assert shown.count(text) == 1 and "identical to" not in shown
+    assert f"- {name}, counted against the match (severity: critical): see {name} at the top\n" in shown
+    veto["description"] = "Another text."
+    shown = _call(monkeypatch, "asterwise_get_compatibility", answer, {"person1": BIRTH, "person2": BIRTH})
+    assert f"- {name}, counted against the match (severity: critical; body part: Kati): Another text.\n" in shown
+
+
+def test_the_lagna_in_a_reason_or_a_note_is_marked():
+    """A Lagna that cancels or eases Mangal Dosha at sunrise is not a fact without the birth time."""
+    lord = "Ascendant-specific reduction (Mars as Lagna lord): severity lowered one tier (#79 cond 5)"
+    yogakaraka = "Ascendant-specific cancellation (Yogakaraka Lagna)"
+    row = {"ref": "Moon", "ref_id": "moon", "mars_house": 4, "severity": "lower", "cancelled": True, "cancelled_by": [yogakaraka]}
+    md = _mangal([row], notes=[lord], cancellations=[yogakaraka, "Jupiter aspects or conjoins Mars"])
+    assert "(a very helpful planet) (for sunrise only)\n" in md.split("- From the Moon: ")[1]
+    assert "- Mars rules the Lagna, so the severity is one step lower (for sunrise only)\n" in md
+
+
+def test_the_severity_is_taken_from_the_lagna_only_when_it_is():
+    for name in FILES:
+        doshas, md = _shown(name)
+        details = doshas["mangal_dosha"]["details"]
+        points, lagna = details["reference_points"], next((r for r in details["per_reference"] if r["ref"] == "Lagna"), None)
+        named = bool(lagna) and len(points) > 1 and not (doshas["mangal_dosha"]["present"] and lagna["cancelled"])
+        assert ("(taken from the Lagna)" in md) is named
+
+
+def test_the_text_of_a_dosha_from_the_moon_is_conditional():
+    part = _part(_shown("asterwise_get_doshas.grahan_and_gandmool_no_birth_time")[1], "gandmool_dosha")
+    assert "What it means, if the real birth time confirms it:" in part
+
+
+@pytest.mark.parametrize("details", [{"pada": "third"}, {"lord": "Ketu"}])
+def test_a_new_value_of_a_dosha_from_the_moon_is_marked(details):
+    answer = without_old_names("asterwise_get_doshas", _answer("asterwise_get_doshas.grahan_and_gandmool_no_birth_time"))
+    answer["data"]["doshas"]["gandmool_dosha"]["details"] |= details
+    lines = _part(doshas_md(answer), "gandmool_dosha").split("\n\n")[0].split("\n")[1:]
+    assert lines and all(line.endswith(MOON) for line in lines)
+    new = {"present": True, "types": [], "details": {}, "needs_birth_time": False}
+    assert "**Present**: New Dosha (for the Moon at sunrise)" in doshas_md({"data": {"doshas": {"new_dosha": new}, "birth_time_provided": False}})
+
+
+def test_every_nakshatra_number_has_its_name():
+    from tools.matchmaking import _NAKSHATRAS
+    assert " ".join(_NAKSHATRAS) == (
+        "Ashwini Bharani Krittika Rohini Mrigashira Ardra Punarvasu Pushya Ashlesha Magha Purva Phalguni Uttara Phalguni Hasta "
+        "Chitra Swati Vishakha Anuradha Jyeshtha Mula Purva Ashadha Uttara Ashadha Shravana Dhanishta Shatabhisha "
+        "Purva Bhadrapada Uttara Bhadrapada Revati")
+
+
+@pytest.mark.parametrize("tool,arguments", [
+    ("asterwise_get_compatibility", {"person1": BIRTH, "person2": BIRTH}), ("asterwise_get_porutham", {"person1": BIRTH, "person2": BIRTH}),
+    ("asterwise_get_thirumana_porutham", {"person1": BIRTH, "person2": BIRTH}), ("asterwise_get_dashakoot", {"person1": BIRTH, "person2": BIRTH}),
+    ("asterwise_get_lo_shu_grid", {"date": "1990-01-01"}),
+])
+def test_codes_nulls_and_ids_are_not_in_the_readable_answer(tool, arguments, monkeypatch):
+    answer = _answer(tool)
+    answer["data"]["a_null"] = None
+    shown = _call(monkeypatch, tool, answer, arguments)
+    assert "null" not in shown.lower() and " Id**" not in shown and "sign_lord" not in shown

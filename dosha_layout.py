@@ -42,6 +42,7 @@ _TWO_CHARTS = frozenset({"nadi_dosha"})
 # Without a birth time only these can be called absent as a plain fact: no Moon and no Lagna in their rules (for Mangal
 # Dosha, only where it is canceled whatever the Lagna is). A dosha that is new here is taken to rest on the Moon.
 _SAME_ALL_DAY = frozenset({"mangal_dosha", "guru_chandal", "shrapit_dosha"})
+_NOT_FROM_THE_MOON = _SAME_ALL_DAY | {"shani_dosha", "nadi_dosha"}
 # What a line rests on, as it is said behind the line when the birth time is not known.
 FIXED, LAGNA, MOON = "", " (for sunrise only)", " (for the Moon at sunrise)"
 # The API's short reasons, in words that need no rulebook beside them, and the name of a field inside a text.
@@ -167,7 +168,7 @@ def _lagna_if(needs: bool) -> str:
 
 
 def _names_lagna(value: Any) -> bool:
-    return bool(re.search(r"\b(Lagna|Ascendant)\b", str(value)))
+    return bool(re.search(r"\b(Lagna|Ascendant)\b", _plain(value)))
 
 
 def _mangal(f: _Facts) -> list[Line]:
@@ -300,7 +301,7 @@ def _papa_kartari(f: _Facts) -> list[Line]:
     for who, hemmed, beside in (("Lagna", "lagna", "lagna_flanks"), ("Moon", "chandra", "chandra_flanks")):
         rests_on = LAGNA if who == "Lagna" else MOON
         lines.append((f"{who} hemmed in by malefics: {_yes(f.take(hemmed))}", rests_on))
-        flanks = {k: v for k, v in (f.take(beside) or {}).items() if v and not k.endswith("_ids")}
+        flanks = {k: _items(v) for k, v in (f.take(beside) or {}).items() if v and not k.endswith("_ids")}
         if set(flanks) - {"twelfth", "second"}:
             raise ValueError(flanks)
         if flanks:
@@ -369,9 +370,9 @@ def _nadi(f: _Facts) -> list[Line]:
     return [(_text(f.take("note")).replace("/v1/astro/matchmaking", "asterwise_get_compatibility"), FIXED)]
 
 
-def _plain_list(f: _Facts) -> list[Line]:
+def _plain_list(f: _Facts, otherwise: str) -> list[Line]:
     """Every field that has not been told, under its own name; in a dosha that needs the birth time, each may rest on it."""
-    rests_on = _lagna_if(bool(f.block.get("needs_birth_time")))
+    rests_on = LAGNA if f.block.get("needs_birth_time") else otherwise
     lines: list[Line] = []
     first = f.details.get("description")
     if not _is_empty(first) and "description" not in f.told:
@@ -412,7 +413,7 @@ def _told(key: str, block: dict[str, Any], *, no_time: bool) -> list[str]:
         except (KeyError, TypeError, ValueError, AttributeError, IndexError):
             # The API sent something this teller does not know: show the fields as they are.
             facts, lines = _Facts(block), []
-    lines += _plain_list(facts)
+    lines += _plain_list(facts, FIXED if key in _NOT_FROM_THE_MOON else MOON)
     return [f"- {_sentence(text)}{rests_on if no_time else ''}" for text, rests_on in lines if text]
 
 
@@ -472,9 +473,7 @@ def _at_sunrise(key: str, block: dict[str, Any], group: str) -> str:
         return FIXED
     if key == "grahan_dosha":  # the Sun with a node lasts all day
         return MOON if all("Chandra" in str(t) for t in block.get("types") or ["Chandra"]) else FIXED
-    if key in ("kaal_sarp", "kaal_amrit", "kemadruma_dosha", "gandmool_dosha", "papa_kartari"):
-        return MOON
-    return FIXED
+    return FIXED if key in _NOT_FROM_THE_MOON else MOON
 
 
 def _as_expected(doshas: Any) -> bool:

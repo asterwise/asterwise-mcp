@@ -65,17 +65,22 @@ def _in_words(value: Any, key: str = "") -> Any:
     if value in ([], {}):
         return "none"
     if isinstance(value, list):
-        return [_in_words(_veto_in_a_line(v), key) for v in value]
+        return [_in_words(v, key) for v in value]
     return {k: _in_words(v, k) for k, v in value.items()} if isinstance(value, dict) else value
 
 
-def _veto_in_a_line(item: Any) -> Any:
-    """A Rajju or Vedha among the concerns, which are lines of text; anything else as it is."""
+def _concern(item: Any, told: dict[str, str]) -> Any:
+    """A Rajju or Vedha among the concerns as one line; its text, when it stands at the top already, is not said again."""
     if not isinstance(item, dict) or not isinstance(item.get("description"), str) or not isinstance(item.get("veto_type"), str):
         return item
-    more = {k: v for k, v in item.items() if k not in ("veto_type", "description") and str(v) not in item["description"]}
-    said = "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in more.items())
-    return f"{item['veto_type']}, counted against the match{f' ({said})' if said else ''}: {item['description']}"
+    name, text = item["veto_type"], item["description"]
+    at_the_top = told.get(name.lower(), "")
+    if at_the_top and (text == at_the_top or text.endswith(f"classical_vetoes.{name.lower()}.description)")):  # a repeat, or the pointer to it
+        text, known = f"see {name} at the top", at_the_top
+    else:
+        known = text
+    more = "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in item.items() if k not in ("veto_type", "description") and str(v) not in known)
+    return f"{name}, counted against the match{f' ({more})' if more else ''}: {text}"
 
 
 def _named_nakshatras(data: dict[str, Any]) -> dict[str, Any]:
@@ -114,6 +119,7 @@ def _ashtakoota_md(data: dict[str, Any]) -> str:
                 )
         lines.append("")
     vetoes = answer.get("classical_vetoes") if isinstance(answer.get("classical_vetoes"), dict) else {}
+    told: dict[str, str] = {}
     for code in ("rajju", "vedha"):
         block = vetoes.get(code)
         if not isinstance(block, dict):
@@ -125,9 +131,13 @@ def _ashtakoota_md(data: dict[str, Any]) -> str:
         else:
             state = "not present"
         lines.append(f"- **{code.title()}**: {state}. {block.get('description') or ''}".rstrip())
+        told[code] = block.get("description") or ""
         vetoes = {**vetoes, code: {k: v for k, v in block.items() if k != "description"}}  # said just now
     if vetoes:
         answer = {**answer, "classical_vetoes": vetoes}
+        narrative = answer.get("compatibility_narrative")
+        if isinstance(narrative, dict) and isinstance(narrative.get("concerns"), list):
+            answer["compatibility_narrative"] = {**narrative, "concerns": [_concern(c, told) for c in narrative["concerns"]]}
         data = {**data, "data": answer} if isinstance(data.get("data"), dict) else answer
     lines.append("")
     lines.append(structured_markdown("All details", _in_words(without_ids_and_nulls(data)), labels=_LABELS))

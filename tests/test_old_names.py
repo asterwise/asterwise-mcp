@@ -1,7 +1,7 @@
 """A field the API returns under an old and a new name is shown once in a chat answer.
 
 Found 2026-12-25: a kundli made in a chat listed Kaal Sarp and Kala Sarpa as two
-doshas. The API returns three renamed doshas, and the old fields of fifteen more
+doshas. The API returns three renamed doshas, and the old fields of fourteen more
 tools, beside the new ones so that code keeps working (some until 2027-02-01); a reader
 sees each as a second item. The answers in tests/fixtures/api_answers are real
 answers of the API code for made-up births.
