@@ -1,0 +1,398 @@
+{
+ "success": true,
+ "message": "success",
+ "data": {
+  "doshas": {
+   "mangal_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "present_by_placement": true,
+     "mars_house": 9,
+     "from_moon": true,
+     "moon_house": 7,
+     "from_venus": true,
+     "venus_house": 12,
+     "d9_present": null,
+     "d9_note": "D9 (navamsa) is not computed for Mangal Dosha; D1 only.",
+     "reference_points": [
+      "Moon",
+      "Venus"
+     ],
+     "reference_point_ids": [
+      "moon",
+      "venus"
+     ],
+     "per_reference": [
+      {
+       "ref": "Moon",
+       "ref_id": "moon",
+       "mars_house": 7,
+       "severity": "high",
+       "cancelled": true,
+       "cancelled_by": [
+        "Jupiter aspects or conjoins Mars"
+       ]
+      },
+      {
+       "ref": "Venus",
+       "ref_id": "venus",
+       "mars_house": 12,
+       "severity": "medium",
+       "cancelled": true,
+       "cancelled_by": [
+        "Jupiter aspects or conjoins Mars"
+       ]
+      }
+     ],
+     "severity": "high",
+     "cancellations": [
+      "Jupiter aspects or conjoins Mars"
+     ],
+     "benefic_aspects_not_counted": [],
+     "notes": [],
+     "description": "Mars in a Mangal Dosha house from Moon, Venus (D1), but Mangal Dosha is canceled: Jupiter aspects or conjoins Mars.",
+     "retrograde_potency": false
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "shani_dosha": {
+    "present": true,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "natal_afflicted": true,
+     "natal_saturn_affliction": true,
+     "affliction_conditions": [
+      "Saturn in house 8"
+     ],
+     "saturn_dignity": "own",
+     "saturn_house": 8,
+     "sade_sati_note": "Transit-based — see Gochar endpoint",
+     "sade_sati_from_natal": false
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": "Shani Dosha here means natal Saturn shows at least one of four afflictions: Saturn debilitated in Aries, Saturn in the 8th or 12th house from the Lagna, Saturn fully aspected by Mars, or Saturn combust. The details list which ones hold. Sade Sati, Saturn's transit over the natal Moon, is a separate transit question and is not part of this flag.\n\nSaturn stands for effort, time, duty and endurance. Tradition reads an afflicted Saturn as those themes asking for more patience and steadier work, and as rewarding sustained discipline and service. It is one factor in the chart, not a forecast of hardship.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+    "keywords": [
+     "natal Saturn",
+     "patience",
+     "discipline",
+     "endurance"
+    ],
+    "remedies": [
+     "Worship of Lord Shani on Saturdays",
+     "Light a sesame oil lamp on Saturday evenings",
+     "Donate black sesame, iron or black cloth on Saturdays",
+     "Recite the Shani Stotra or the Shani beej mantra — Om Praam Preem Praum Sah Shanaischaraya Namah",
+     "Serve elderly and underprivileged people"
+    ]
+   },
+   "shrapit_dosha": {
+    "present": true,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "description": "Saturn in the same sign as Rahu — Shrapit Dosha.",
+     "source_tier": "External"
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": "Shrapit Dosha is reported when Saturn shares a sign with Rahu. Only the sign decides it; no degree orb is used.\n\nThe name, meaning 'cursed', comes from later tradition, not from a classical verse. There, Saturn's themes of duty, time and effort combine with Rahu's intensity, and the pairing is read as lessons that come back until they are met with patience and steady work. The tradition's own answer is service and spiritual practice, not fear. Treat it as one theme in the chart, weighed with the rest, not as a verdict.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+    "keywords": [
+     "Saturn with Rahu",
+     "patience",
+     "repeating lessons",
+     "later tradition"
+    ],
+    "remedies": [
+     "Shrapit Dosha puja — Mahamrityunjaya japa with Shani puja",
+     "Service to elderly and disabled people",
+     "Donate black sesame and oil on Saturdays",
+     "Worship of Lord Shiva and Lord Hanuman",
+     "Recite the Shani Stotra"
+    ]
+   },
+   "grahan_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "kaal_sarp": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "kaal_amrit": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "guru_chandal": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "kemadruma_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "formed": true,
+     "cancellations": [
+      "Planet in a kendra from the Ascendant (Jupiter, Venus)"
+     ],
+     "planets_with_or_beside_moon": [],
+     "kendra_from_lagna": [
+      "Jupiter",
+      "Venus"
+     ],
+     "kendra_from_lagna_ids": [
+      "jupiter",
+      "venus"
+     ],
+     "description": "Kemadruma formed (no graha but the Sun with or beside the Moon) but is canceled: Planet in a kendra from the Ascendant (Jupiter, Venus)."
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "papa_kartari": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "lagna": false,
+     "chandra": false,
+     "lagna_flanks": {
+      "twelfth": [],
+      "second": [
+       "Ketu"
+      ],
+      "second_ids": [
+       "ketu"
+      ]
+     },
+     "chandra_flanks": {
+      "twelfth": [
+       "Ketu"
+      ],
+      "twelfth_ids": [
+       "ketu"
+      ],
+      "second": []
+     },
+     "malefics": [
+      "Sun",
+      "Mars",
+      "Mercury",
+      "Saturn",
+      "Rahu",
+      "Ketu"
+     ],
+     "malefic_ids": [
+      "sun",
+      "mars",
+      "mercury",
+      "saturn",
+      "rahu",
+      "ketu"
+     ],
+     "per_house_flags": {
+      "1": false,
+      "2": false,
+      "3": false,
+      "4": false,
+      "5": false,
+      "6": false,
+      "7": false,
+      "8": false,
+      "9": false,
+      "10": true,
+      "11": false,
+      "12": false
+     },
+     "notes": [
+      "H10 hemmed"
+     ]
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "pitru_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "description": "No classical father's-curse combination formed.",
+     "factors": [],
+     "combinations": [],
+     "combinations_detail": [],
+     "severity": null,
+     "indicators": [
+      "9th lord (Saturn) in house 8",
+      "9th lord (Saturn) conjunct Rahu",
+      "9th lord (Saturn) aspected by Ketu"
+     ],
+     "cancellations": []
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "gandmool_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "nadi_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "note": "Nadi Dosha compares two charts; it is reported by /v1/astro/matchmaking, not for a single chart."
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "gulika": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "longitude": 19.521910771183155,
+     "sign_index": 0,
+     "sign_name": "Mesha",
+     "sign_name_id": "aries",
+     "house": 11,
+     "dosha_sensitive": false,
+     "portion_1based": 1,
+     "period": "day",
+     "vedic_weekday": 6
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "kala_sarpa": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "kala_amrita": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "paap_kartari": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "lagna": false,
+     "chandra": false,
+     "lagna_flanks": {
+      "twelfth": [],
+      "second": [
+       "Ketu"
+      ],
+      "second_ids": [
+       "ketu"
+      ]
+     },
+     "chandra_flanks": {
+      "twelfth": [
+       "Ketu"
+      ],
+      "twelfth_ids": [
+       "ketu"
+      ],
+      "second": []
+     },
+     "malefics": [
+      "Sun",
+      "Mars",
+      "Mercury",
+      "Saturn",
+      "Rahu",
+      "Ketu"
+     ],
+     "malefic_ids": [
+      "sun",
+      "mars",
+      "mercury",
+      "saturn",
+      "rahu",
+      "ketu"
+     ],
+     "per_house_flags": {
+      "1": false,
+      "2": false,
+      "3": false,
+      "4": false,
+      "5": false,
+      "6": false,
+      "7": false,
+      "8": false,
+      "9": false,
+      "10": true,
+      "11": false,
+      "12": false
+     },
+     "notes": [
+      "H10 hemmed"
+     ]
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   }
+  },
+  "birth_time_provided": true
+ }
+}

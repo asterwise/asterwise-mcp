@@ -20,7 +20,25 @@ from runtime import (
     invalid_params,
     require_api_key,
     structured_markdown,
+    without_ids_and_nulls,
 )
+
+
+_LO_SHU_ROWS = (("Top row", (4, 9, 2)), ("Middle row", (3, 5, 7)), ("Bottom row", (8, 1, 6)))
+
+
+def _readable_grid(data: dict[str, Any]) -> dict[str, Any]:
+    """The answer with the grid as "4: 1, 9: 0, 2: 3" for each row: bare counts read as the numbers themselves."""
+    answer = data.get("data")
+    grid = answer.get("grid") if isinstance(answer, dict) else None
+    if not isinstance(grid, list) or [len(row) if isinstance(row, list) else 0 for row in grid] != [3, 3, 3]:
+        return data
+    rows = {
+        name: ", ".join(f"{number}: {count}" for number, count in zip(numbers, row, strict=True))
+        for (name, numbers), row in zip(_LO_SHU_ROWS, grid, strict=True)
+    }
+    label = "grid (each number and how often it occurs)"
+    return {**data, "data": {label if k == "grid" else k: rows if k == "grid" else v for k, v in answer.items()}}
 
 
 def register(mcp: FastMCP) -> None:
@@ -128,7 +146,7 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool(
         name="asterwise_get_lo_shu_grid",
         title="Lo Shu Grid",
-        description=compact_description("asterwise_get_lo_shu_grid", "Derives a Lo Shu three-by-three frequency grid from birth-date digits and annotates planes, missing or repeated digits, and per-digit traits.\n\nSECTION: WHAT THIS TOOL COVERS\nChinese Lo Shu analysis: counts how often each digit one through nine appears in the date string, lays counts into the classical magic-square positions, and adds plane_analysis plus number_analysis entries keyed by digit strings '1'..'9'. Zero digits are ignored for placement. It does not compute Pythagorean Life Path (asterwise_get_numerology_profile) or Chaldean compounds. number_analysis.plane is a deprecated legacy grouping that does not follow the square; read lo_shu_plane.\n\nSECTION: WORKFLOW\nBEFORE: None — standalone.\nAFTER: None.\n\nSECTION: INPUT CONTRACT\ndate string only; validated upstream.\n\nSECTION: OUTPUT CONTRACT\ndata.birth_date (string)\ndata.grid — three-by-three nested int array (row-major):\n  row positions map to numbers [4,9,2], [3,5,7], [8,1,6] respectively; cell value = count of that digit in the date (0 if absent)\ndata.present_numbers[] (int array)\ndata.missing_numbers[] (int array)\ndata.repeated_numbers[] (int array — digits appearing at least twice)\ndata.plane_analysis — the eight lines of the Lo Shu square 4 9 2 / 3 5 7 / 8 1 6:\n  mental_plane (top row 4-9-2) — { numbers[] (int array), description (string), complete (bool) }\n  emotional_plane (middle row 3-5-7) — same shape\n  practical_plane (bottom row 8-1-6) — same shape\n  thought_plane (left column 4-3-8) — same shape\n  will_plane (centre column 9-5-1) — same shape\n  action_plane (right column 2-7-6) — same shape\n  diagonal_4_5_6 — same shape\n  diagonal_2_5_8 — same shape\n  golden_yod (3-5-7), silver_yod (1-5-9) — deprecated duplicates of emotional_plane and will_plane, kept for compatibility\ndata.number_analysis{} — keys '1' through '9' (string keys):\n  count (int)\n  plane (string — deprecated legacy grouping: 1-3 mental, 4-6 physical, 7-9 spiritual; not a line of the square, use lo_shu_plane)\n  lo_shu_plane (string — row of the square: mental 4-9-2, emotional 3-5-7, practical 8-1-6)\n  trait (string)\n  status (string — 'missing', 'present', or 'strong')\n  note (string)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. Both modes return identical underlying data — no fields are added, removed, or filtered by either mode.\n\nSECTION: COMPUTE CLASS\nMEDIUM_COMPUTE\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  None — all validation is upstream.\n\nINVALID_PARAMS (upstream):\n  — None — upstream rejection surfaces as MCP INTERNAL_ERROR at the tool layer.\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — Zeros in ISO dates are skipped — only digits one through nine populate the grid.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_numerology_profile — letter-based Western numbers, not digit-frequency Lo Shu.\nasterwise_get_name_correction — spelling harmonics, not birth-date grids."),
+        description=compact_description("asterwise_get_lo_shu_grid", "Derives a Lo Shu three-by-three frequency grid from birth-date digits and annotates planes, missing or repeated digits, and per-digit traits.\n\nSECTION: WHAT THIS TOOL COVERS\nChinese Lo Shu analysis: counts how often each digit one through nine appears in the date string, lays counts into the classical magic-square positions, and adds plane_analysis plus number_analysis entries keyed by digit strings '1'..'9'. Zero digits are ignored for placement. It does not compute Pythagorean Life Path (asterwise_get_numerology_profile) or Chaldean compounds. number_analysis.plane is a deprecated legacy grouping that does not follow the square; read lo_shu_plane.\n\nSECTION: WORKFLOW\nBEFORE: None — standalone.\nAFTER: None.\n\nSECTION: INPUT CONTRACT\ndate string only; validated upstream.\n\nSECTION: OUTPUT CONTRACT\ndata.birth_date (string)\ndata.grid — three-by-three nested int array (row-major):\n  row positions map to numbers [4,9,2], [3,5,7], [8,1,6] respectively; cell value = count of that digit in the date (0 if absent)\ndata.present_numbers[] (int array)\ndata.missing_numbers[] (int array)\ndata.repeated_numbers[] (int array — digits appearing at least twice)\ndata.plane_analysis — the eight lines of the Lo Shu square 4 9 2 / 3 5 7 / 8 1 6:\n  mental_plane (top row 4-9-2) — { numbers[] (int array), description (string), complete (bool) }\n  emotional_plane (middle row 3-5-7) — same shape\n  practical_plane (bottom row 8-1-6) — same shape\n  thought_plane (left column 4-3-8) — same shape\n  will_plane (centre column 9-5-1) — same shape\n  action_plane (right column 2-7-6) — same shape\n  diagonal_4_5_6 — same shape\n  diagonal_2_5_8 — same shape\n  golden_yod (3-5-7), silver_yod (1-5-9) — deprecated duplicates of emotional_plane and will_plane, kept for compatibility\ndata.number_analysis{} — keys '1' through '9' (string keys):\n  count (int)\n  plane (string — deprecated legacy grouping: 1-3 mental, 4-6 physical, 7-9 spiritual; not a line of the square, use lo_shu_plane)\n  lo_shu_plane (string — row of the square: mental 4-9-2, emotional 3-5-7, practical 8-1-6)\n  trait (string)\n  status (string — 'missing', 'present', or 'strong')\n  note (string)\n\nSECTION: RESPONSE FORMAT\nresponse_format=json serialises the complete response as indented JSON — use this for programmatic parsing, typed clients, and downstream tool chaining. response_format=markdown renders the same data as a human-readable report. The markdown leaves out three deprecated fields: number_analysis.plane (read lo_shu_plane), golden_yod (the same line as emotional_plane) and silver_yod (the same line as will_plane). json has them. Nulls, and ids whose name stands beside them, are only in json. In markdown each grid row reads as number: count (4: 1 means that 4 occurs once); in json grid holds the counts alone.\n\nSECTION: COMPUTE CLASS\nMEDIUM_COMPUTE\n\nSECTION: ERROR CONTRACT\nINVALID_PARAMS (local — caught before upstream call):\n  None — all validation is upstream.\n\nINVALID_PARAMS (upstream):\n  — None — upstream rejection surfaces as MCP INTERNAL_ERROR at the tool layer.\n\nINTERNAL_ERROR:\n  — Any upstream API failure or timeout → MCP INTERNAL_ERROR\n\nEdge cases:\n  — Zeros in ISO dates are skipped — only digits one through nine populate the grid.\n\nSECTION: DO NOT CONFUSE WITH\nasterwise_get_numerology_profile — letter-based Western numbers, not digit-frequency Lo Shu.\nasterwise_get_name_correction — spelling harmonics, not birth-date grids."),
         annotations=mcp_types.ToolAnnotations(
             title="Lo Shu Grid",
             readOnlyHint=True,
@@ -153,7 +171,7 @@ def register(mcp: FastMCP) -> None:
             return format_tool_result(
                 data,
                 response_format,
-                lambda d: structured_markdown("Lo Shu grid", d),
+                lambda d: structured_markdown("Lo Shu grid", without_ids_and_nulls(_readable_grid(d))),
             )
     @mcp.tool(
         name="asterwise_get_name_correction",

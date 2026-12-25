@@ -7,6 +7,7 @@ import json
 import re
 import logging
 from collections.abc import Callable
+from contextvars import ContextVar, Token
 from typing import Any, NoReturn
 
 from fastmcp import Context
@@ -28,6 +29,7 @@ from errors import (
 from input_notes import INPUT_NOTES
 from models import ResponseFormat
 from observability import HANDLED_LOGGER_NAME, capture_tool_failure
+from old_names import without_old_names
 
 logger = logging.getLogger("asterwise_mcp.runtime")
 # Stdout only: these lines sit next to an explicit, tagged Sentry capture.
@@ -225,18 +227,28 @@ def _report_upstream_failure(tool_name: str, exc: AsterwiseMCPError) -> None:
     )
 
 
+# The tool whose handler is running, set by tool_guard. format_tool_result reads
+# it, so a rule kept per tool (old_names.py) holds without each tool calling it.
+_current_tool: ContextVar[str | None] = ContextVar("current_tool", default=None)
+
+
 class _ToolGuard:
     """See tool_guard()."""
 
-    __slots__ = ("tool_name",)
+    __slots__ = ("tool_name", "_token")
 
     def __init__(self, tool_name: str) -> None:
         self.tool_name = tool_name
+        self._token: Token[str | None] | None = None
 
     async def __aenter__(self) -> "_ToolGuard":
+        self._token = _current_tool.set(self.tool_name)
         return self
 
     async def __aexit__(self, exc_type, exc, tb) -> bool:
+        if self._token is not None:
+            _current_tool.reset(self._token)
+            self._token = None
         if exc is None:
             return False
         if isinstance(exc, McpError):
@@ -422,11 +434,19 @@ def format_tool_result(
 ) -> str:
     """Return JSON or markdown per tool contract (leak keys scrubbed, long repeats deduplicated).
 
+    Fields the API sends under an old and a new name are shown once in
+    markdown, under the new name (see old_names.py). They go before the
+    long repeats are looked for: the first copy is the one that stays, and it
+    must not be the old one.
+
     JSON is indented for reading; when that would not fit in one tool
     result, the same JSON is sent without the indentation (whitespace is
     about a third of a deep tree).
     """
-    cleaned = dedupe_long_strings(scrub_tool_payload(data))
+    scrubbed = scrub_tool_payload(data)
+    if response_format != ResponseFormat.JSON:
+        scrubbed = without_old_names(_current_tool.get(), scrubbed)
+    cleaned = dedupe_long_strings(scrubbed)
     if not isinstance(cleaned, dict):
         cleaned = {"data": cleaned}
     if response_format == ResponseFormat.JSON:
@@ -497,6 +517,24 @@ def row_markdown(title: str, data: dict[str, Any], rows_key: str, row_title_key:
                 lines.append(f"- {k}: {_inline(v)}")
         lines.append("")
     return "\n".join(lines)
+
+
+def is_id_twin(key: str, siblings: dict[str, Any]) -> bool:
+    """True for ``planet_id`` beside ``planet``, ``type_ids`` beside ``types``: the name says the same."""
+    if key.endswith("_ids"):
+        stem = key[: -len("_ids")]
+        return bool(siblings.get(f"{stem}s") or siblings.get(stem))
+    return key.endswith("_id") and siblings.get(key[: -len("_id")]) not in (None, "")
+
+
+def without_ids_and_nulls(data: Any) -> Any:
+    """The answer without the ids whose name stands beside them and without nulls, for reading.
+
+    An empty list stays: "missing numbers: (empty)" is an answer. The JSON answer keeps every field.
+    """
+    if isinstance(data, dict):
+        return {k: without_ids_and_nulls(v) for k, v in data.items() if v is not None and not is_id_twin(k, data)}
+    return [without_ids_and_nulls(v) for v in data] if isinstance(data, list) else data
 
 
 def structured_markdown(

@@ -1,0 +1,469 @@
+{
+ "success": true,
+ "message": "success",
+ "data": {
+  "doshas": {
+   "mangal_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "present_by_placement": true,
+     "mars_house": 4,
+     "from_moon": true,
+     "moon_house": 4,
+     "from_venus": true,
+     "venus_house": 4,
+     "d9_present": null,
+     "d9_note": "D9 (navamsa) is not computed for Mangal Dosha; D1 only.",
+     "reference_points": [
+      "Lagna",
+      "Moon",
+      "Venus"
+     ],
+     "reference_point_ids": [
+      "ascendant",
+      "moon",
+      "venus"
+     ],
+     "per_reference": [
+      {
+       "ref": "Lagna",
+       "ref_id": "ascendant",
+       "mars_house": 4,
+       "severity": "lower",
+       "cancelled": true,
+       "cancelled_by": [
+        "Mars in own sign or exaltation"
+       ]
+      },
+      {
+       "ref": "Moon",
+       "ref_id": "moon",
+       "mars_house": 4,
+       "severity": "lower",
+       "cancelled": true,
+       "cancelled_by": [
+        "Mars in own sign or exaltation"
+       ]
+      },
+      {
+       "ref": "Venus",
+       "ref_id": "venus",
+       "mars_house": 4,
+       "severity": "lower",
+       "cancelled": true,
+       "cancelled_by": [
+        "Mars in own sign or exaltation"
+       ]
+      }
+     ],
+     "severity": "lower",
+     "cancellations": [
+      "Mars in own sign or exaltation"
+     ],
+     "benefic_aspects_not_counted": [],
+     "notes": [],
+     "description": "Mars in a Mangal Dosha house from Lagna, Moon, Venus (D1), but Mangal Dosha is canceled: Mars in own sign or exaltation.",
+     "retrograde_potency": false
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "shani_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "natal_afflicted": false,
+     "natal_saturn_affliction": false,
+     "affliction_conditions": [],
+     "saturn_dignity": "neutral",
+     "saturn_house": 2,
+     "sade_sati_note": "Transit-based — see Gochar endpoint",
+     "sade_sati_from_natal": false
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "shrapit_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "grahan_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "kaal_sarp": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "kaal_amrit": {
+    "present": true,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "orientation": "Ketu→Rahu",
+     "method": "sign-enclosure-inclusive",
+     "rahu_sign": 11,
+     "ketu_sign": 5,
+     "source_tier": "External",
+     "note": "All seven grahas in the signs from Ketu forward to Rahu (inclusive)."
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": "Kaal Amrit Yoga is reported when all seven grahas — Sun, Moon, Mars, Mercury, Jupiter, Venus and Saturn — sit in the signs running forward from Ketu's sign to Rahu's sign, both nodal signs included. It is the mirror image of Kaal Sarp and is not a Kaal Sarp Dosha.\n\nLike Kaal Sarp it comes from later tradition, not from the classical Parashari texts. Some astrologers read it as the same nodal emphasis turned inward, toward reflection and spiritual interests. It is reported for completeness, with no named type and no remedy.",
+    "keywords": [
+     "Ketu-Rahu axis",
+     "all grahas on one side",
+     "mirror of Kaal Sarp",
+     "later tradition"
+    ],
+    "remedies": []
+   },
+   "guru_chandal": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "kemadruma_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "formed": false,
+     "cancellations": [],
+     "planets_with_or_beside_moon": [
+      "Mercury",
+      "Venus",
+      "Saturn"
+     ],
+     "planets_with_or_beside_moon_ids": [
+      "mercury",
+      "venus",
+      "saturn"
+     ],
+     "description": "Not formed: Mercury, Venus, Saturn in the 1st, 2nd or 12th from the Moon."
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "papa_kartari": {
+    "present": true,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "lagna": true,
+     "chandra": true,
+     "lagna_flanks": {
+      "twelfth": [
+       "Ketu"
+      ],
+      "twelfth_ids": [
+       "ketu"
+      ],
+      "second": [
+       "Mercury",
+       "Saturn"
+      ],
+      "second_ids": [
+       "mercury",
+       "saturn"
+      ]
+     },
+     "chandra_flanks": {
+      "twelfth": [
+       "Ketu"
+      ],
+      "twelfth_ids": [
+       "ketu"
+      ],
+      "second": [
+       "Mercury",
+       "Saturn"
+      ],
+      "second_ids": [
+       "mercury",
+       "saturn"
+      ]
+     },
+     "malefics": [
+      "Sun",
+      "Moon",
+      "Mars",
+      "Mercury",
+      "Saturn",
+      "Rahu",
+      "Ketu"
+     ],
+     "malefic_ids": [
+      "sun",
+      "moon",
+      "mars",
+      "mercury",
+      "saturn",
+      "rahu",
+      "ketu"
+     ],
+     "per_house_flags": {
+      "1": true,
+      "2": false,
+      "3": true,
+      "4": false,
+      "5": true,
+      "6": false,
+      "7": false,
+      "8": false,
+      "9": false,
+      "10": false,
+      "11": false,
+      "12": false
+     },
+     "notes": [
+      "H1 hemmed",
+      "H3 hemmed",
+      "H5 hemmed"
+     ]
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": "Papa Kartari Dosha is reported when malefics stand on both sides of the Lagna or of the Moon: one in the 12th sign from it and one in the 2nd. Malefics here are the Sun, Mars, Saturn, Rahu and Ketu, the Moon when waning, and Mercury when joined by a malefic. A combust malefic still counts. The details say whether the Lagna, the Moon or both are hemmed, and which planets stand on each side.\n\nThe image is a pair of scissors: pressure from both sides rather than a single blow. Tradition reads a hemmed Lagna as pressure on vitality and self-expression, and a hemmed Moon as pressure on peace of mind. How much it matters depends on the planets involved and on the rest of the chart, so read it as one factor, not a verdict.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+    "keywords": [
+     "hemmed Lagna",
+     "hemmed Moon",
+     "malefics on both sides"
+    ],
+    "remedies": [
+     "Strengthen the Lagna lord through its own planetary remedies",
+     "Recite the mantras of Jupiter and Venus",
+     "Worship of Lord Ganesha to remove obstacles",
+     "Donate to causes linked to the hemming planets"
+    ]
+   },
+   "pitru_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "description": "No classical father's-curse combination formed.",
+     "factors": [],
+     "combinations": [],
+     "combinations_detail": [],
+     "severity": null,
+     "indicators": [
+      "Sun debilitated",
+      "Sun conjunct Moon",
+      "9th lord (Mercury) conjunct Saturn"
+     ],
+     "cancellations": []
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "gandmool_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "nadi_dosha": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "note": "Nadi Dosha compares two charts; it is reported by /v1/astro/matchmaking, not for a single chart."
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "gulika": {
+    "present": true,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "longitude": 323.8462587188955,
+     "sign_index": 10,
+     "sign_name": "Kumbha",
+     "sign_name_id": "aquarius",
+     "house": 5,
+     "dosha_sensitive": true,
+     "portion_1based": 7,
+     "period": "day",
+     "vedic_weekday": 0
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": "Gulika, also called Mandi, is not a planet but a calculated point linked to Saturn. The day, from sunrise to sunset, or the night, from sunset to the next sunrise, is divided into eight equal parts, each ruled in weekday order. By day the count starts from the weekday's lord, by night from the fifth lord counted from it. Gulika is the Ascendant rising at the start of Saturn's part, and the weekday runs from sunrise to sunrise. The dosha is reported when Gulika falls in the 1st, 5th, 7th, 8th or 9th house from the Lagna.\n\nTradition treats Gulika as a sensitive, Saturn-like point: the house it occupies is read as an area that asks for extra care and patience, and planets joined with it as taking on some of that weight. It is one factor in the chart and depends on an accurate birth time.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+    "keywords": [
+     "upagraha",
+     "Saturn's point",
+     "Mandi",
+     "birth-time sensitive"
+    ],
+    "remedies": [
+     "Worship of Lord Shiva on Saturdays",
+     "Recite the Mahamrityunjaya mantra",
+     "Donate sesame oil and black sesame on Saturdays"
+    ]
+   },
+   "kala_sarpa": {
+    "present": false,
+    "types": [],
+    "type_ids": [],
+    "details": {},
+    "needs_birth_time": false,
+    "interpretation_summary": null,
+    "keywords": null,
+    "remedies": null
+   },
+   "kala_amrita": {
+    "present": true,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "orientation": "Ketu→Rahu",
+     "method": "sign-enclosure-inclusive",
+     "rahu_sign": 11,
+     "ketu_sign": 5,
+     "source_tier": "External",
+     "note": "All seven grahas in the signs from Ketu forward to Rahu (inclusive)."
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": "Kaal Amrit Yoga is reported when all seven grahas — Sun, Moon, Mars, Mercury, Jupiter, Venus and Saturn — sit in the signs running forward from Ketu's sign to Rahu's sign, both nodal signs included. It is the mirror image of Kaal Sarp and is not a Kaal Sarp Dosha.\n\nLike Kaal Sarp it comes from later tradition, not from the classical Parashari texts. Some astrologers read it as the same nodal emphasis turned inward, toward reflection and spiritual interests. It is reported for completeness, with no named type and no remedy.",
+    "keywords": [
+     "Ketu-Rahu axis",
+     "all grahas on one side",
+     "mirror of Kaal Sarp",
+     "later tradition"
+    ],
+    "remedies": []
+   },
+   "paap_kartari": {
+    "present": true,
+    "types": [],
+    "type_ids": [],
+    "details": {
+     "lagna": true,
+     "chandra": true,
+     "lagna_flanks": {
+      "twelfth": [
+       "Ketu"
+      ],
+      "twelfth_ids": [
+       "ketu"
+      ],
+      "second": [
+       "Mercury",
+       "Saturn"
+      ],
+      "second_ids": [
+       "mercury",
+       "saturn"
+      ]
+     },
+     "chandra_flanks": {
+      "twelfth": [
+       "Ketu"
+      ],
+      "twelfth_ids": [
+       "ketu"
+      ],
+      "second": [
+       "Mercury",
+       "Saturn"
+      ],
+      "second_ids": [
+       "mercury",
+       "saturn"
+      ]
+     },
+     "malefics": [
+      "Sun",
+      "Moon",
+      "Mars",
+      "Mercury",
+      "Saturn",
+      "Rahu",
+      "Ketu"
+     ],
+     "malefic_ids": [
+      "sun",
+      "moon",
+      "mars",
+      "mercury",
+      "saturn",
+      "rahu",
+      "ketu"
+     ],
+     "per_house_flags": {
+      "1": true,
+      "2": false,
+      "3": true,
+      "4": false,
+      "5": true,
+      "6": false,
+      "7": false,
+      "8": false,
+      "9": false,
+      "10": false,
+      "11": false,
+      "12": false
+     },
+     "notes": [
+      "H1 hemmed",
+      "H3 hemmed",
+      "H5 hemmed"
+     ]
+    },
+    "needs_birth_time": false,
+    "interpretation_summary": "Papa Kartari Dosha is reported when malefics stand on both sides of the Lagna or of the Moon: one in the 12th sign from it and one in the 2nd. Malefics here are the Sun, Mars, Saturn, Rahu and Ketu, the Moon when waning, and Mercury when joined by a malefic. A combust malefic still counts. The details say whether the Lagna, the Moon or both are hemmed, and which planets stand on each side.\n\nThe image is a pair of scissors: pressure from both sides rather than a single blow. Tradition reads a hemmed Lagna as pressure on vitality and self-expression, and a hemmed Moon as pressure on peace of mind. How much it matters depends on the planets involved and on the rest of the chart, so read it as one factor, not a verdict.\n\nThe remedies listed are popular devotional practices, not prescriptions from a classical verse.",
+    "keywords": [
+     "hemmed Lagna",
+     "hemmed Moon",
+     "malefics on both sides"
+    ],
+    "remedies": [
+     "Strengthen the Lagna lord through its own planetary remedies",
+     "Recite the mantras of Jupiter and Venus",
+     "Worship of Lord Ganesha to remove obstacles",
+     "Donate to causes linked to the hemming planets"
+    ]
+   }
+  },
+  "birth_time_provided": true
+ }
+}
