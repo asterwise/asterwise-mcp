@@ -165,6 +165,8 @@ def _mangal(f: _Facts) -> list[Line]:
     houses = {"Lagna": f.take("mars_house"), "Moon": f.take("moon_house"), "Venus": f.take("venus_house")}
     every = _items(f.take("cancellations"))
     lines: list[Line] = [(_text(f.take("description")), True)] if d.get("description") else []
+    if f.block.get("needs_birth_time") and (sure := [x for x in every if x in _CANCELS_ANYWHERE]):
+        lines.insert(0, (f"Whatever the Lagna is, Mangal Dosha is not present: {'; '.join(sure)}", False))
     if not rows:
         order = ("Moon", "Venus", "Lagna")  # the one that needs the birth time last, next to that remark
         where = ", ".join(f"{_th(houses[p])} from {'the ' if p != 'Venus' else ''}{p}" for p in order if houses[p])
@@ -299,7 +301,7 @@ def _pitru(f: _Facts) -> list[Line]:
         if set(row) - {"combination", "verse", "description", "factors", "weight"} or row.get("weight") not in (None, 1):
             raise ValueError(row)
         lines.append((f"{row['combination']}: {row['description']}", True))
-        lines.append((f"How it formed here: {_line(row['factors'])}", True))
+        lines.append((f"How it formed here: {'; '.join(map(_text, row['factors']))}", True))
     names = [row["combination"] for row in rows]
     f.said("combinations", (d.get("combinations") or []) == names)
     f.said("factors", all(any(x in row["factors"] for row in rows) for x in _items(d.get("factors"))))
@@ -307,7 +309,7 @@ def _pitru(f: _Facts) -> list[Line]:
     if "description" not in f.told and (said := f.take("description")):
         lines.insert(0, (_line(said), True))
     if general := _items(f.take("indicators")):
-        lines.append((f"General conditions of the Sun and the 9th lord, which do not make the dosha: {_line(general)}", True))
+        lines.append((f"General conditions of the Sun and the 9th lord, which do not make the dosha: {'; '.join(map(_text, general))}", True))
     return lines
 
 

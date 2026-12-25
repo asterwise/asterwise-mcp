@@ -154,7 +154,7 @@ SAID: dict[str, dict[str, Any]] = {
     "pitru_dosha": {
         "description": lambda v, d: v.split("; "), "factors": _names, "combinations": _names,
         "combinations_detail": lambda v, d: [w for r in v for w in (*_constant(1)(r["weight"], d), r["verse"], r["description"], *r["factors"])],
-        "indicators": lambda v, d: ["which do not make the dosha: " + ", ".join(v)] if v else [],
+        "indicators": lambda v, d: ["which do not make the dosha: " + "; ".join(v)] if v else [],
     },
     "gandmool_dosha": {
         "description": lambda v, d: [v], "nakshatra": lambda v, d: [v], "pada": lambda v, d: [f"Pada: {v}"],
@@ -286,7 +286,7 @@ def test_without_a_birth_time_nothing_that_rests_on_the_lagna_is_a_fact(name: st
     for key, block in doshas.items():
         for line in _part(md, key).split("\n\n")[0].split("\n"):
             # Every house of the chart comes from the Lagna; a house counted from the Moon or Venus does not.
-            own_house = re.search(r"\bLagna\b|9th lord|the \d+(st|nd|rd|th) house|in house \d", line) and not re.match(r"\s*- From (the Moon|Venus):", line)
+            own_house = re.search(r"\bLagna\b|9th lord|the \d+(st|nd|rd|th) house|in house \d", line) and not re.match(r"\s*- (From (the Moon|Venus):|Whatever the Lagna is)", line)
             if line.lstrip().startswith("- ") and own_house and len(line) < 400:
                 assert line.endswith("(for sunrise only)"), (key, line)
         if block["present"] and block["needs_birth_time"] and _label(key) in undecided:
@@ -313,6 +313,13 @@ def test_what_can_be_said_without_a_birth_time(key: str, details: dict[str, Any]
     block = {"present": present, "types": [], "details": details, "needs_birth_time": True}
     md = doshas_md({"data": {"doshas": {key: block}, "birth_time_provided": False}})
     assert _label(key) in _groups(md)[group]
+
+
+def test_a_cancellation_that_does_not_need_the_birth_time_is_said_as_a_fact():
+    part = _part(_shown("asterwise_get_doshas.no_birth_time")[1], "mangal_dosha")
+    assert "- Whatever the Lagna is, Mangal Dosha is not present: Jupiter aspects or conjoins Mars\n" in part
+    for name in ("asterwise_get_doshas", "asterwise_get_doshas.kaal_sarp_no_birth_time"):  # nothing open; nothing certain
+        assert "Whatever the Lagna is" not in _shown(name)[1]
 
 
 def test_a_canceled_dosha_does_not_read_as_severe():
