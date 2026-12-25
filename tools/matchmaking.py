@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from fastmcp import Context, FastMCP
@@ -9,6 +10,7 @@ from fastmcp import Context, FastMCP
 import mcp.types as mcp_types
 
 from client import get_client
+from dosha_layout import PLAIN_WORDS
 from models import BirthData, ResponseFormat
 from runtime import (
     compact_description,
@@ -31,25 +33,49 @@ _NAKSHATRAS = (
 _LABELS = {
     "is_veto": "Can Rule Out A Match When It Fails", "has_veto": "A Veto Still Counts",
     "nadi_cancelled": "Nadi Canceled", "bhakoot_cancelled": "Bhakoot Canceled", "cancelled_doshas": "Canceled Doshas",
+    "hard_veto": "Ruled Out By Rajju Or Vedha", "rajju_severity": "Rajju Severity (Out Of 5)", "rajju_severity_label": "Shared Rajju Group",
     "nadi_dosha_cancelled": "Nadi Dosha Canceled", "bhakoot_dosha_cancelled": "Bhakoot Dosha Canceled",
 }
 
 
-# The API sends the sign-lord exception that sets a failed check aside as a code.
-_EXCEPTIONS = {
-    "same_sign_lord": "both Moon signs have the same lord",
-    "friendly_sign_lords": "the lords of the two Moon signs are friends",
-    "opposite_signs": "the two Moon signs are opposite each other",
+# Codes of the API in words, by field. The first is the sign-lord exception that sets a failed check aside.
+_CODES = {
+    "exception": {
+        "same_sign_lord": "both Moon signs have the same lord",
+        "friendly_sign_lords": "the lords of the two Moon signs are friends",
+        "opposite_signs": "the two Moon signs are opposite each other",
+    },
+    "match_status": {
+        "none_manglik": "neither partner is Manglik",
+        "both_manglik_balanced": "both partners are Manglik, at the same level",
+        "both_manglik_unequal": "both partners are Manglik, at different levels",
+        "mismatch": "one partner is Manglik and the other is not",
+    },
 }
+_RULE_NUMBER = re.compile(r",? ?\(#\d+\)|, #\d+(?=\))")  # "(#92)" and "(Nadi Dosha, #99)" name the API's own rulebook
 
 
-def _in_words(value: Any) -> Any:
-    """The answer with the codes of ``exception`` fields in words; a code that is new here stays as it is."""
+def _in_words(value: Any, key: str = "") -> Any:
+    """The answer with codes in words and empty lists as "none"; a code that is new here stays as it is."""
+    if isinstance(value, str):
+        text = _RULE_NUMBER.sub("", _CODES.get(key, {}).get(value, value))
+        for code, words in PLAIN_WORDS.items():
+            text = text.replace(code, words)
+        return text
+    if value in ([], {}):
+        return "none"
     if isinstance(value, list):
-        return [_in_words(v) for v in value]
-    if not isinstance(value, dict):
-        return value
-    return {k: _EXCEPTIONS.get(v, v) if k == "exception" and isinstance(v, str) else _in_words(v) for k, v in value.items()}
+        return [_in_words(_veto_in_a_line(v), key) for v in value]
+    return {k: _in_words(v, k) for k, v in value.items()} if isinstance(value, dict) else value
+
+
+def _veto_in_a_line(item: Any) -> Any:
+    """A Rajju or Vedha among the concerns, which are lines of text; anything else as it is."""
+    if not isinstance(item, dict) or not isinstance(item.get("description"), str) or not isinstance(item.get("veto_type"), str):
+        return item
+    more = {k: v for k, v in item.items() if k not in ("veto_type", "description") and str(v) not in item["description"]}
+    said = "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in more.items())
+    return f"{item['veto_type']}, counted against the match{f' ({said})' if said else ''}: {item['description']}"
 
 
 def _named_nakshatras(data: dict[str, Any]) -> dict[str, Any]:

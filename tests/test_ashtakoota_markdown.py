@@ -1,7 +1,12 @@
 """The Ashtakoota markdown shows each Rajju/Vedha state the API can return."""
 
+import json
+import re
+from pathlib import Path
+
 import pytest
 
+from runtime import without_ids_and_nulls
 from tools.matchmaking import _ashtakoota_md, _in_words
 
 
@@ -69,3 +74,31 @@ def test_checks_of_an_unexpected_shape_do_not_stop_the_answer(vetoes):
     md = _ashtakoota_md({"data": {"total_score": 20, "classical_vetoes": vetoes}})
     assert "**Score**: 20 of 36" in md and "**Rajju**:" not in md
     assert not vetoes or str(vetoes[0] if isinstance(vetoes, list) else "Yes" if vetoes is True else vetoes) in md.split("## All details")[1]
+
+
+@pytest.mark.parametrize("field,value,words", [
+    ("match_status", "none_manglik", "neither partner is Manglik"),
+    ("match_status", "a_new_code", "a_new_code"),
+    ("other", "mismatch", "mismatch"),
+    ("description", "Nadi Porutham absent — same Nadi (Nadi Dosha, #99).", "Nadi Porutham absent — same Nadi (Nadi Dosha)."),
+    ("description", "Varna Porutham present — groom Varna ≥ bride (#92).", "Varna Porutham present — groom Varna ≥ bride."),
+    ("person_a_cancellations", ["House-specific sign exception (#79 cond 4)"], ["Mars is in a sign that is an exception for its house from the Lagna"]),
+    ("person_a_cancellations", [], "none"), ("dosha_cancellations", {}, "none"),
+    ("count", 0, 0), ("passed", False, False), ("exception", None, None),
+])
+def test_codes_and_rule_numbers_are_said_in_words(field, value, words):
+    assert _in_words({field: value}) == {field: words}
+
+
+def test_a_veto_among_the_concerns_is_a_line_like_the_others():
+    veto = {"veto_type": "Rajju", "severity": "critical", "description": "Rajju Dosha (Kati, waist group).", "body_part": "Kati"}
+    said = _in_words({"concerns": ["Low Varna score.", veto, {"another": "shape"}]})["concerns"]
+    assert said == ["Low Varna score.", "Rajju, counted against the match (severity: critical): Rajju Dosha (Kati, waist group).", {"another": "shape"}]
+
+
+@pytest.mark.parametrize("tool", ["compatibility", "dashakoot", "porutham", "thirumana_porutham"])
+def test_no_code_of_the_api_is_left_in_a_matching_answer(tool):
+    answers = Path(__file__).parent / "fixtures" / "api_answers"
+    for path in answers.glob(f"asterwise_get_{tool}.json"):
+        text = json.dumps(_in_words(without_ids_and_nulls(json.loads(path.read_text(encoding="utf-8")))), ensure_ascii=False)
+        assert "#" not in text and not re.findall(r': "[a-z]+(?:_[a-z]+)+"', text)

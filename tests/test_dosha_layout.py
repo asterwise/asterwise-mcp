@@ -316,7 +316,7 @@ def test_what_can_be_said_without_a_birth_time(key: str, details: dict[str, Any]
     assert _label(key) in _groups(md)[group]
 
 
-_AT_SUNRISE = "Not present for the Moon at sunrise (can be different at the real birth time)"
+_AT_SUNRISE = "Not present for the Moon at sunrise (the birth time is needed to be sure)"
 
 
 @pytest.mark.parametrize("key,types,details,present,group,remark", [
@@ -652,3 +652,18 @@ def test_a_verse_the_name_does_not_hold_is_not_dropped():
     assert block["details"]["combinations_detail"][0]["verse"] in block["details"]["combinations_detail"][0]["combination"]
     block["details"]["combinations_detail"][0]["verse"] = "99.1"
     assert "99.1" in doshas_md({"data": {"doshas": {"pitru_dosha": block}, "birth_time_provided": True}})
+
+
+def test_a_severity_is_not_said_to_come_from_a_canceled_point():
+    row = {"ref": "Lagna", "ref_id": "lagna", "mars_house": 2, "severity": "lower", "cancelled": True, "cancelled_by": ["House-specific sign exception (#79 cond 4)"]}
+    moon = {**row, "ref": "Moon", "ref_id": "moon", "mars_house": 7, "severity": "high", "cancelled": False, "cancelled_by": []}
+    details = {"mars_house": 2, "moon_house": 7, "venus_house": 5, "severity": "lower", "per_reference": [row, moon], "cancellations": [], "retrograde_potency": False}
+
+    def line(present: bool) -> str:
+        md = doshas_md({"data": {"doshas": {"mangal_dosha": {"present": present, "types": [], "details": details}}, "birth_time_provided": True}})
+        assert "From the Moon: Mars in the 7th house" in md  # told in sentences, not as a plain list
+        return re.search(r"^- (Severity: .+)$", md, re.M)[1]
+
+    assert line(True) == "Severity: lower"
+    details["per_reference"] = [{**row, "cancelled": False, "cancelled_by": []}, moon]
+    assert line(True) == "Severity: lower (taken from the Lagna)"

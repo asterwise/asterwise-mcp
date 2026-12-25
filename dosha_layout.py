@@ -45,7 +45,7 @@ _SAME_ALL_DAY = frozenset({"mangal_dosha", "guru_chandal", "shrapit_dosha"})
 # What a line rests on, as it is said behind the line when the birth time is not known.
 FIXED, LAGNA, MOON = "", " (for sunrise only)", " (for the Moon at sunrise)"
 # The API's short reasons, in words that need no rulebook beside them, and the name of a field inside a text.
-_PLAIN_WORDS = {
+PLAIN_WORDS = {
     "Ascendant-specific cancellation (Yogakaraka Lagna)":
         "the Lagna is Karka or Simha, for which Mars is a yogakaraka (a very helpful planet)",
     "House-specific sign exception (#79 cond 4)": "Mars is in a sign that is an exception for its house from the Lagna",
@@ -87,7 +87,7 @@ def _plain(value: Any) -> str:
     if isinstance(value, float):
         return f"{value:.4f}".rstrip("0").rstrip(".")
     text = str(value)
-    for code, words in _PLAIN_WORDS.items():
+    for code, words in PLAIN_WORDS.items():
         text = text.replace(code, words)
     return text
 
@@ -201,7 +201,9 @@ def _mangal(f: _Facts) -> list[Line]:
         lines.append((f"Canceled by: {'; '.join(map(_line, every))}", _lagna_if(_names_lagna(every))))
     if severity := f.take("severity"):
         severity = _text(severity)
-        whose = " (taken from the Lagna)" if "Lagna" in rows and len(rows) > 1 else ""
+        # Beside other points, unless the Lagna's own line has just said "canceled" while another point's has not.
+        named = "Lagna" in rows and len(rows) > 1 and rows["Lagna"]["cancelled"] is not f.block["present"]
+        whose = " (taken from the Lagna)" if named else ""
         lines.append((f"Severity{' before the cancellation' if _canceled(f.block) else ''}: {severity}{whose}", LAGNA))
     lines += [(_line(note), _lagna_if(_names_lagna(note))) for note in _items(f.take("notes"))]
     if rows:
@@ -519,11 +521,11 @@ def doshas_md(payload: dict[str, Any]) -> str:
     if absent := names("absent", FIXED):
         lines.append(f"- **Not present**: {absent}")
     if absent := names("absent", MOON):
-        lines.append(f"- **Not present for the Moon at sunrise (can be different at the real birth time)**: {absent}")
+        lines.append(f"- **Not present for the Moon at sunrise (the birth time is needed to be sure)**: {absent}")
     if groups["two charts"]:
         lines.append(f"- **Not checked, because it compares two charts**: {names('two charts')}")
     if no_time:
-        lines += ["", "**No birth time was given**, so this answer is worked out for sunrise on that day. The lines marked "
+        lines += ["", "**No birth time was given**, so this answer is worked out for sunrise at the birth place on that day. The lines marked "
                   "\"for sunrise only\" depend on the Lagna and are not facts about this person. The Moon moves on during the day "
                   "too: at the real birth time its sign or nakshatra can be different, and with it the lines marked "
                   "\"for the Moon at sunrise\". Now and then the Sun or another planet also changes sign that day."]
