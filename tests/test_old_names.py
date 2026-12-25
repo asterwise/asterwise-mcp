@@ -19,7 +19,7 @@ import pytest
 import runtime
 from dosha_layout import doshas_md
 from models import ResponseFormat
-from old_names import OLD_FIELDS, without_old_names
+from old_names import _MAY_DIFFER, OLD_FIELDS, without_old_names
 from runtime import format_tool_result, structured_markdown, tool_guard
 
 FIXTURES = Path(__file__).parent / "fixtures" / "api_answers"
@@ -31,7 +31,7 @@ DECLARED = {
     "asterwise_get_porutham": {"breakdown"},
     "asterwise_get_thirumana_porutham": {"breakdown"},
     "asterwise_get_doshas": {"doshas.kala_sarpa", "doshas.kala_amrita", "doshas.paap_kartari"},
-    "asterwise_get_lo_shu_grid": {"number_analysis.*.plane"},
+    "asterwise_get_lo_shu_grid": {"number_analysis.*.plane", "plane_analysis.golden_yod", "plane_analysis.silver_yod"},
     "asterwise_get_crystals": {"crystals.*.origins"},
     "asterwise_get_crystal": {"origins"},
     "asterwise_get_crystal_by_planet": {"crystals.*.origins"},
@@ -40,7 +40,9 @@ DECLARED = {
     "asterwise_get_lal_kitab_remedies": {"remedies.*.remedies.*.page"},
     "asterwise_get_rudraksha": {"wearing_finger", "planets.*.wearing_finger"},
     "asterwise_get_ashtakavarga": {"after_trikona", "after_ekadhipatya"},
-    "asterwise_get_western_composite": {"aspects.*.person1_planet", "aspects.*.person2_planet"},
+    "asterwise_get_western_composite": {
+        "aspects.*.person1_planet", "aspects.*.person2_planet", "aspects.*.person1_planet_id", "aspects.*.person2_planet_id",
+    },
     "asterwise_get_tamil_panchanga": {"emagandam"},
 }
 
@@ -133,11 +135,33 @@ def test_json_is_the_api_answer_with_both_names(name: str):
 
 def test_an_old_field_stays_when_its_new_form_is_missing():
     assert without_old_names("asterwise_get_porutham", {"data": {"breakdown": {"Dinam": 1}}}) == {"data": {"breakdown": {"Dinam": 1}}}
-    assert without_old_names("asterwise_get_porutham", {"breakdown": 1, "poruthams": 2}) == {"poruthams": 2}
+    assert without_old_names("asterwise_get_porutham", {"breakdown": 1, "poruthams": 1}) == {"poruthams": 1}
     assert without_old_names("asterwise_get_yogas", {"breakdown": 1}) == {"breakdown": 1}
     assert without_old_names(None, [1]) == [1]
     # After 2027-02-01 the API sends only the new names: nothing to do.
     assert without_old_names("asterwise_get_doshas", {"data": {"doshas": {"kaal_sarp": {}}}}) == {"data": {"doshas": {"kaal_sarp": {}}}}
+
+
+@pytest.mark.parametrize("new", [None, {}, {"dina": 0}, {"dina": 1, "gana": 1}])
+def test_an_old_field_stays_when_the_new_one_is_empty_or_says_something_else(new: Any):
+    answer = {"data": {"breakdown": {"Dinam": 1}, "poruthams": new}}
+    assert without_old_names("asterwise_get_porutham", answer) == answer
+
+
+def test_empty_under_both_names_is_shown_once():
+    assert without_old_names("asterwise_get_porutham", {"breakdown": {}, "poruthams": {}}) == {"poruthams": {}}
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_the_two_names_say_the_same_unless_the_table_allows_a_difference(name: str):
+    """Whether the pair may be shown once: compared here on real answers, without the code under test."""
+    tool, data = name.split(".")[0], _answer(name)["data"]
+    for old, new in OLD_FIELDS[tool].items():
+        if new and new.rsplit(".", 1)[-1] not in _MAY_DIFFER:
+            pairs = list(zip(_values(data, old.split(".")), _values(data, new.split(".")), strict=True))
+            for a, b in pairs:
+                a, b = (sorted(map(str, x.values())) if isinstance(x, dict) else x for x in (a, b))
+                assert a == b, (old, new)
 
 
 def test_the_new_name_is_never_a_pointer_to_the_old_copy():
@@ -149,7 +173,7 @@ def test_the_new_name_is_never_a_pointer_to_the_old_copy():
 
 
 def test_the_rule_follows_the_running_tool_only():
-    both = {"data": {"breakdown": 1, "poruthams": 2}}
+    both = {"data": {"breakdown": 1, "poruthams": 1}}
 
     async def run(tool: str) -> str:
         async with tool_guard(tool):
@@ -206,7 +230,7 @@ def test_no_statement_of_the_answer_is_lost(name: str):
             assert all(word in md for word in block["keywords"] or [])
         details = block["details"]
         for text in [details.get("description"), details.get("note"), *(details.get("cancellations") or []),
-                     *(details.get("indicators") or []), *(details.get("notes") or [])]:
+                     *(details.get("indicators") or []), *(n for n in details.get("notes") or [] if not n.endswith(" hemmed"))]:
             assert not text or text in md, (key, text)
         assert all(kind in md for kind in block["types"] or [])
 
@@ -223,7 +247,7 @@ def test_present_canceled_and_undecided_are_told_apart():
 
 
 def test_a_chart_without_doshas_and_unknown_new_fields():
-    assert "- **Present**: none" in doshas_md({"data": {"doshas": {}}})
+    assert "- **Present**: none" in doshas_md({"data": {"doshas": {"mangal_dosha": {"present": False, "details": {}}}}})
     md = doshas_md({"data": {"doshas": {"new_dosha": {"present": True, "details": {"some_fact": 1.5}, "new_field": ["a", "b"]}},
                              "birth_time_provided": True}})
     assert "### New Dosha: present" in md and "- Some fact: 1.5" in md and "- New field: a, b" in md

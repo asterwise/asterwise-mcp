@@ -6,9 +6,9 @@ answer the same thing under two names reads as two things, so the readable
 (markdown) answer shows the new name only. The JSON answer is the API's own
 and keeps both until the API drops the old ones.
 
-An old field is left out only when its new form is in the same answer, so
-nothing can be lost if the API changes first. ``None`` means the API retired
-the field without a replacement.
+An old field is left out only when its new form is in the same answer and says
+the same, so nothing can be lost if the API changes first. ``None`` means the
+API retired the field without a replacement.
 """
 
 from __future__ import annotations
@@ -27,7 +27,11 @@ OLD_FIELDS: dict[str, dict[str, str | None]] = {
     "asterwise_get_dashakoot": {"breakdown": "kootas", "max_per_koota": "koota_max"},
     "asterwise_get_porutham": {"breakdown": "poruthams"},
     "asterwise_get_thirumana_porutham": {"breakdown": "poruthams"},
-    "asterwise_get_lo_shu_grid": {"number_analysis.*.plane": "number_analysis.*.lo_shu_plane"},
+    "asterwise_get_lo_shu_grid": {
+        "number_analysis.*.plane": "number_analysis.*.lo_shu_plane",
+        "plane_analysis.golden_yod": "plane_analysis.emotional_plane",
+        "plane_analysis.silver_yod": "plane_analysis.will_plane",
+    },
     "asterwise_get_crystal": {"origins": None},
     "asterwise_get_crystals": {"crystals.*.origins": None},
     "asterwise_get_crystal_by_planet": {"crystals.*.origins": None},
@@ -50,15 +54,31 @@ OLD_FIELDS: dict[str, dict[str, str | None]] = {
 }
 
 
+# New fields that correct the old one or word it differently, so the two are meant to differ.
+_MAY_DIFFER = frozenset({"lo_shu_plane", "emotional_plane", "will_plane", "bhinna_after_trikona", "sarva_reduced"})
+
+
+def _says(value: Any) -> Any:
+    """What a field says, whatever its own keys are called (``Dinam`` or ``dina``)."""
+    return sorted(repr(v) for v in value.values()) if isinstance(value, dict) else value
+
+
+def _replaced(node: dict[str, Any], old: str, new: str) -> bool:
+    """True when ``new`` is filled and says what ``old`` says."""
+    if node.get(new) in (None, "", [], {}):
+        return node.get(new) == node[old] and new in node  # both empty: the new name is enough
+    return new in _MAY_DIFFER or _says(node[old]) == _says(node[new])
+
+
 def _without(node: Any, parts: list[str], new_key: str | None) -> Any:
-    """``node`` without the field at ``parts``, where its replacement is a sibling (or there is none)."""
+    """``node`` without the field at ``parts``, where a sibling replaces it (or nothing does)."""
     head, rest = parts[0], parts[1:]
     if isinstance(node, list):
         return [_without(item, rest, new_key) for item in node] if head == "*" and rest else node
     if not isinstance(node, dict):
         return node
     if not rest:
-        if head not in node or (new_key is not None and new_key not in node):
+        if head not in node or (new_key is not None and not _replaced(node, head, new_key)):
             return node
         return {k: v for k, v in node.items() if k != head}
     return {k: _without(v, rest, new_key) if head in ("*", k) else v for k, v in node.items()}

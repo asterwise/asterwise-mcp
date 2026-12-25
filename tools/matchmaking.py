@@ -38,7 +38,8 @@ def _ashtakoota_md(data: dict[str, Any]) -> str:
                     f"{row.get('max', '—')} | {row.get('notes', '')} |"
                 )
         lines.append("")
-    vetoes = data.get("classical_vetoes") or {}
+    answer = data["data"] if isinstance(data.get("data"), dict) else data
+    vetoes = answer.get("classical_vetoes") or {}
     for code in ("rajju", "vedha"):
         block = vetoes.get(code)
         if not isinstance(block, dict):

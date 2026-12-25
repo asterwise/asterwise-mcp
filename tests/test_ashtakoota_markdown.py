@@ -37,3 +37,11 @@ def test_absent_checks_and_missing_block():
     md2 = _ashtakoota_md({"total_score": 20})
     assert "**Rajju**" not in md2 and "**Vedha**" not in md2
     assert "never change it" in md2
+
+
+def test_the_states_are_shown_for_the_whole_api_answer_too():
+    """The API sends the answer inside ``data``."""
+    data = _data({"present": True, "counted": True}, {"present": False, "counted": False})
+    md = _ashtakoota_md({"success": True, "message": "success", "data": data})
+    assert "**Rajju**: counted against the match. Rajju text." in md
+    assert "**Vedha**: not present. Vedha text." in md
