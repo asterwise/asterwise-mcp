@@ -10,6 +10,7 @@ answers of the API code for made-up births.
 from __future__ import annotations
 
 import asyncio
+import copy
 import json
 from pathlib import Path
 from typing import Any
@@ -20,7 +21,7 @@ import runtime
 from dosha_layout import doshas_md
 from models import ResponseFormat
 from old_names import _MAY_DIFFER, OLD_FIELDS, without_old_names
-from runtime import format_tool_result, structured_markdown, tool_guard
+from runtime import format_tool_result, structured_markdown, tool_guard, without_ids_and_nulls
 
 FIXTURES = Path(__file__).parent / "fixtures" / "api_answers"
 # Fields the API's own spec marks deprecated or legacy, by the tool that shows them
@@ -220,6 +221,22 @@ def test_each_dosha_is_listed_once_and_nothing_is_empty(name: str):
         assert noise not in md, noise
 
 
+# The API's short reasons are shown in words that need no rulebook beside them.
+PLAIN = {
+    "Ascendant-specific cancellation (Yogakaraka Lagna)":
+        "the Lagna is Karka or Simha, for which Mars is a yogakaraka (a very helpful planet)",
+    "House-specific sign exception (#79 cond 4)": "Mars is in a sign that is an exception for its house from the Lagna",
+    "Ascendant-specific reduction (Mars as Lagna lord): severity lowered one tier (#79 cond 5)":
+        "Mars rules the Lagna, so the severity is one step lower",
+}
+
+
+def _in_words(text: str) -> str:
+    for code, words in PLAIN.items():
+        text = text.replace(code, words)
+    return text
+
+
 @pytest.mark.parametrize("name", [f for f in FILES if f.startswith("asterwise_get_doshas")])
 def test_no_statement_of_the_answer_is_lost(name: str):
     doshas, md = _doshas(name)
@@ -229,10 +246,11 @@ def test_no_statement_of_the_answer_is_lost(name: str):
             assert all(remedy in md for remedy in block["remedies"] or [])
             assert all(word in md for word in block["keywords"] or [])
         details = block["details"]
-        for text in [details.get("description"), details.get("note"), *(details.get("cancellations") or []),
+        for text in [details.get("description"), (details.get("note") or "").replace("/v1/astro/matchmaking", "asterwise_get_compatibility"), *(details.get("cancellations") or []),
                      *(details.get("indicators") or []), *(n for n in details.get("notes") or [] if not n.endswith(" hemmed"))]:
-            assert not text or text in md, (key, text)
-        assert all(kind in md for kind in block["types"] or [])
+            assert not text or _in_words(text).lower() in md.lower(), (key, text)
+        # "Guru Chandal (with Rahu)" is said as "Jupiter in the same sign as Rahu — Guru Chandal."
+        assert all(kind in md for kind in block["types"] or [] if key != "guru_chandal")
 
 
 def test_present_canceled_and_undecided_are_told_apart():
@@ -241,9 +259,11 @@ def test_present_canceled_and_undecided_are_told_apart():
     assert "- **Formed, but canceled**: Mangal Dosha, Kemadruma Dosha\n" in md
     assert "### Mangal Dosha: formed, but canceled" in md
     _, md = _doshas("asterwise_get_doshas.no_birth_time")
-    assert "Gulika (needs the birth time to be certain)" in md.split("\n- **Cannot")[0]
-    assert "- **Cannot be decided without the birth time**: Mangal Dosha, Shani Dosha" in md
-    assert "Mangal Dosha" not in md.split("- **Not present**: ")[1].split("\n")[0]
+    assert "Gulika" not in md.split("\n- **Cannot")[0]
+    undecided = md.split("- **Cannot be decided without the birth time**: ")[1].split("\n")[0]
+    assert "Shani Dosha" in undecided and "Gulika" in undecided
+    # Jupiter cancels Mangal Dosha here whatever the birth time is.
+    assert "- **Formed, but canceled**: Mangal Dosha\n" in md and "Mangal Dosha" not in undecided
 
 
 def test_a_chart_without_doshas_and_unknown_new_fields():
@@ -251,4 +271,16 @@ def test_a_chart_without_doshas_and_unknown_new_fields():
     md = doshas_md({"data": {"doshas": {"new_dosha": {"present": True, "details": {"some_fact": 1.5}, "new_field": ["a", "b"]}},
                              "birth_time_provided": True}})
     assert "### New Dosha: present" in md and "- Some fact: 1.5" in md and "- New field: a, b" in md
-    assert "- Birth time provided: yes" in md
+    assert "Birth time provided" not in md  # nothing was missing, so there is nothing to say
+    odd = doshas_md({"data": {"doshas": {"gulika": {"present": True, "details": {"house": 1}, "needs_birth_time": True}},
+                              "birth_time_provided": True}})
+    assert "- Birth time provided: yes" in odd  # the two fields disagree: show what the API sent
+
+
+def test_ids_beside_their_name_and_nulls_are_left_out_and_nothing_else():
+    data = {"lord": "Sun", "lord_id": "sun", "types": ["A"], "type_ids": ["a"], "veto": None, "code_id": "x",
+            "none_missing": [], "zero": 0, "no": False, "tara": None, "tara_id": "pratyak", "rows": [{"rajju": "Pada", "rajju_id": "pada"}]}
+    before = copy.deepcopy(data)
+    assert without_ids_and_nulls(data) == {"lord": "Sun", "types": ["A"], "code_id": "x", "none_missing": [], "zero": 0, "no": False,
+                                           "tara_id": "pratyak", "rows": [{"rajju": "Pada"}]}
+    assert data == before

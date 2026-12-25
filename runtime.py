@@ -519,6 +519,24 @@ def row_markdown(title: str, data: dict[str, Any], rows_key: str, row_title_key:
     return "\n".join(lines)
 
 
+def is_id_twin(key: str, siblings: dict[str, Any]) -> bool:
+    """True for ``planet_id`` beside ``planet``, ``type_ids`` beside ``types``: the name says the same."""
+    if key.endswith("_ids"):
+        stem = key[: -len("_ids")]
+        return bool(siblings.get(f"{stem}s") or siblings.get(stem))
+    return key.endswith("_id") and siblings.get(key[: -len("_id")]) not in (None, "")
+
+
+def without_ids_and_nulls(data: Any) -> Any:
+    """The answer without the ids whose name stands beside them and without nulls, for reading.
+
+    An empty list stays: "missing numbers: (empty)" is an answer. The JSON answer keeps every field.
+    """
+    if isinstance(data, dict):
+        return {k: without_ids_and_nulls(v) for k, v in data.items() if v is not None and not is_id_twin(k, data)}
+    return [without_ids_and_nulls(v) for v in data] if isinstance(data, list) else data
+
+
 def structured_markdown(
     title: str, data: dict[str, Any], labels: dict[str, str] | None = None
 ) -> str:

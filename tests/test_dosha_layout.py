@@ -37,7 +37,8 @@ def _shown(name: str) -> tuple[dict[str, Any], str]:
 
 
 def _label(key: str) -> str:
-    names = {"kaal_sarp": "Kaal Sarp Dosha", "kaal_amrit": "Kaal Amrit Yoga", "guru_chandal": "Guru Chandal Dosha"}
+    names = {"kaal_sarp": "Kaal Sarp Dosha", "kaal_amrit": "Kaal Amrit Yoga", "guru_chandal": "Guru Chandal Dosha",
+             "gulika": "Gulika in a sensitive house"}
     return names.get(key, key.replace("_", " ").title())
 
 
@@ -50,25 +51,144 @@ def _part(md: str, key: str) -> str:
     return ""
 
 
-def _words(value: Any, key: str = "") -> list[str]:
-    """Every value inside ``value`` the way a reader sees it (fixed ids left out)."""
-    if isinstance(value, dict):
-        if value and all(str(k).isdigit() for k in value):
-            return [k for k, v in value.items() if v]
-        return [w for k, v in value.items() for w in _words(v, k)]
-    if isinstance(value, list):
-        return [w for v in value for w in _words(v, key)]
-    if value is None or value == "" or key.endswith(("_id", "_ids")) or key == "sign_index":
+TH = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th"]
+YES = {True: "yes", False: "no"}
+REASONS = {
+    "Ascendant-specific cancellation (Yogakaraka Lagna)": "the Lagna is Karka or Simha",
+    "House-specific sign exception (#79 cond 4)": "an exception for its house from the Lagna",
+    "Ascendant-specific reduction (Mars as Lagna lord): severity lowered one tier (#79 cond 5)": "so the severity is one step lower",
+}
+
+
+def _reason(text: str) -> str:
+    return REASONS.get(text, text)
+
+
+def _mars(ref: str):
+    def said(house: int, d: dict[str, Any]) -> list[str]:
+        who = ref if ref == "Venus" else f"the {ref}"
+        if not d["per_reference"]:
+            return [f"{TH[house]} from {who}"]
+        row = next((r for r in d["per_reference"] if r["ref"] == ref), None)
+        end = f"severity {row['severity']}; {'canceled' if row['cancelled'] else 'not canceled'}" if row else "which is not a Mangal Dosha house"
+        return [f"From {who}: Mars in the {TH[house]} house{';' if row else ','} {end}"]
+    return said
+
+
+def _flanks(who: str):
+    def said(value: dict[str, Any], d: dict[str, Any]) -> list[str]:
+        return [f"Planets beside {who}: "] * bool(value["twelfth"] or value["second"]) + [
+            f"{' and '.join(', '.join(value[k]).rsplit(', ', 1))} in the {n} from it" for k, n in (("twelfth", "12th"), ("second", "2nd")) if value[k]]
+    return said
+
+
+def _hemmed(value: dict[str, bool], d: dict[str, Any]) -> list[str]:
+    houses = [TH[int(k)] for k, v in value.items() if v]
+    start = "House" if len(houses) == 1 else "Houses"
+    return [f"{start} hemmed in by malefics: {'the ' + ' and '.join(', '.join(houses).rsplit(', ', 1)) if houses else 'none'}"]
+
+
+def _constant(only: Any):
+    """A field that has had one value in every answer and tells a reader nothing: it may be left out while it has it."""
+    def said(value: Any, d: dict[str, Any]) -> list[str]:
+        assert value == only, value
         return []
-    if key in ("rahu_sign", "ketu_sign"):
-        return [SIGNS[value]]
-    if key == "vedic_weekday":
-        return [WEEKDAYS[value]]
-    if isinstance(value, bool):
-        return ["yes" if value else "no"]
-    if isinstance(value, float):
-        return [f"{value:.4f}".rstrip("0").rstrip(".")]
-    return [str(value)]
+    return said
+
+
+def _names(value: list[str], d: dict[str, Any]) -> list[str]:
+    return [_reason(v) for v in value]
+
+
+def _source(value: str, d: dict[str, Any]) -> list[str]:
+    assert value == "External"
+    return ["Source: later tradition, not the classical texts"]
+
+
+# What a reader must find for every field the API sends, worked out here on its own.
+SAID: dict[str, dict[str, Any]] = {
+    "mangal_dosha": {
+        "description": lambda v, d: [v.split(" (D1)")[0]],
+        "mars_house": _mars("Lagna"), "moon_house": _mars("Moon"), "venus_house": _mars("Venus"),
+        "from_moon": lambda v, d: [f"From the Moon: Mars in the {TH[d['moon_house']]} house; severity"] if v else [],
+        "from_venus": lambda v, d: [f"From Venus: Mars in the {TH[d['venus_house']]} house; severity"] if v else [],
+        "present_by_placement": lambda v, d: ["house; severity"] if v else ["Mars not in Mangal Dosha houses"],
+        "reference_points": lambda v, d: [f"From {'the ' * (r != 'Venus')}{r}: Mars" for r in v],
+        "per_reference": lambda v, d: [_reason(x) for r in v for x in r["cancelled_by"]],
+        "severity": lambda v, d: [f"- Severity: {v}", f"- Severity before the cancellation: {v}"], "cancellations": _names, "notes": _names, "benefic_aspects_not_counted": _names,
+        "retrograde_potency": lambda v, d: [f"Mars retrograde: {YES[v]}"] if d["per_reference"] else _constant(False)(v, d),
+        "d9_note": lambda v, d: [v],
+    },
+    "shani_dosha": {
+        "natal_afflicted": lambda v, d: [f"Saturn afflicted at birth: {YES[v]}"],
+        "natal_saturn_affliction": lambda v, d: [f"Saturn afflicted at birth: {YES[v]}"],
+        "affliction_conditions": lambda v, d: [f"What afflicts Saturn: {x}" for x in v],
+        "saturn_dignity": lambda v, d: [f"Saturn by sign: {'in its own sign' if v == 'own' else v}"],
+        "saturn_house": lambda v, d: [f"Saturn in house {v}" if v in (8, 12) else f"Saturn in the {TH[v]} house"],
+        "sade_sati_note": lambda v, d: ["it depends on where Saturn is now"],
+        "sade_sati_from_natal": lambda v, d: [*_constant(False)(v, d), "Sade Sati: not checked here"],
+    },
+    "grahan_dosha": {"description": lambda v, d: [v], "method": lambda v, d: ["in the same sign"], "source_tier": _source},
+    "shrapit_dosha": {"description": lambda v, d: [v], "source_tier": _source},
+    "kaal_sarp": {
+        "note": lambda v, d: [v], "method": _constant("sign-enclosure-inclusive"), "source_tier": _source,
+        "orientation": lambda v, d: ["from Rahu forward to Ketu"], "type": lambda v, d: [f"Type: {v},"],
+        "rahu_sign": lambda v, d: [f"Rahu in {SIGNS[v]}"], "ketu_sign": lambda v, d: [f"Ketu in {SIGNS[v]}"],
+        "rahu_house": lambda v, d: [f"Rahu in the {TH[v]} house"],
+    },
+    "guru_chandal": {
+        "description": lambda v, d: [v], "source_tier": _source, "primary_conjunction": _constant(True), "secondary_aspect": _constant(False),
+        "with_rahu": lambda v, d: ["same sign as Rahu"] if v else [], "with_ketu": lambda v, d: ["same sign as Ketu"] if v else [],
+        "mitigated": lambda v, d: [f"in its own sign: {YES[v]}"],
+    },
+    "kemadruma_dosha": {
+        "description": lambda v, d: [v], "formed": lambda v, d: [] if v else ["Not formed"],
+        "cancellations": _names, "planets_with_or_beside_moon": _names, "kendra_from_lagna": _names,
+    },
+    "papa_kartari": {
+        "lagna": lambda v, d: [f"Lagna hemmed in by malefics: {YES[v]}"], "chandra": lambda v, d: [f"Moon hemmed in by malefics: {YES[v]}"],
+        "lagna_flanks": _flanks("the Lagna"), "chandra_flanks": _flanks("the Moon"),
+        "malefics": lambda v, d: [f"Malefics in this chart: {', '.join(v)}"], "per_house_flags": _hemmed,
+        "notes": lambda v, d: [TH[int(re.fullmatch(r"H(\d+) hemmed", x)[1])] for x in v],
+    },
+    "pitru_dosha": {
+        "description": lambda v, d: v.split("; "), "factors": _names, "combinations": _names,
+        "combinations_detail": lambda v, d: [w for r in v for w in (*_constant(1)(r["weight"], d), r["verse"], r["description"], *r["factors"])],
+        "indicators": lambda v, d: ["which do not make the dosha: " + ", ".join(v)] if v else [],
+    },
+    "gandmool_dosha": {
+        "description": lambda v, d: [v], "nakshatra": lambda v, d: [v], "pada": lambda v, d: [f"Pada: {v}"],
+        "deep_gandanta": lambda v, d: [f"(deep gandanta): {YES[v]}"],
+    },
+    "nadi_dosha": {"note": lambda v, d: ["compares two charts", "asterwise_get_compatibility"]},
+    "gulika": {
+        "longitude": lambda v, d: [f"{v:.4f}".rstrip("0").rstrip(".") + "°)"], "sign_name": lambda v, d: [f"° {v} ("],
+        "sign_index": lambda v, d: [f"° {SIGNS[v]} ("], "house": lambda v, d: [f"Gulika in the {TH[v]} house"],
+        "dosha_sensitive": lambda v, d: ["the sensitive ones are the 1st, 5th, 7th, 8th and 9th"],
+        "portion_1based": lambda v, d: [f"part {v} of 8"], "period": lambda v, d: [f"of the {v},"],
+        "vedic_weekday": lambda v, d: [f"{WEEKDAYS[v]} counted from sunrise"],
+    },
+}
+SAID["kaal_amrit"] = {**SAID["kaal_sarp"], "orientation": lambda v, d: ["from Ketu forward to Rahu"]}
+
+
+def lost(key: str, block: dict[str, Any], part: str) -> list[tuple[str, str]]:
+    """What the API says about a dosha and the page does not."""
+    out = []
+    details = block["details"]
+    for field, value in details.items():
+        if value is None or value == [] or field.endswith(("_id", "_ids")):
+            continue
+        words = SAID[key][field](value, details)
+        if field == "severity":  # one of the two lines
+            words = words[block["present"] is False:][:1]
+        out += [(field, w) for w in words if w not in part]
+    for field in ("interpretation_summary",):
+        out += [(field, w) for w in (block.get(field) or "").split("\n") if w not in part]
+    out += [("keywords", w) for w in block.get("keywords") or [] if w not in part]
+    out += [("remedies", w) for w in block.get("remedies") or [] if f"- {w}" not in part]
+    out += [("types", w) for w in block.get("types") or [] if re.sub(r"[()]| with", "", w).split()[-1] not in part]
+    return out
 
 
 def test_the_answers_cover_every_dosha_as_present():
@@ -79,17 +199,27 @@ def test_the_answers_cover_every_dosha_as_present():
 @pytest.mark.parametrize("name", FILES)
 def test_every_value_of_every_dosha_is_in_its_own_part(name: str):
     doshas, md = _shown(name)
-    checked = 0
     for key, block in doshas.items():
-        part = _part(md, key)
-        for field, value in block.items():
-            if field in ("present", "needs_birth_time"):
+        assert lost(key, block, _part(md, key)) == [], key
+
+
+@pytest.mark.parametrize("name", FILES)
+def test_a_field_or_a_value_the_layout_does_not_know_is_shown(name: str):
+    answer = without_old_names("asterwise_get_doshas", _answer(name))
+    filled = {k for k, b in answer["data"]["doshas"].items() if b["details"]}
+    for change in ({"brand_new": "Read this."}, {"source_tier": "Saravali"}, {"severity": "Read this."}, {"notes": ["Read this."]}):
+        for key in filled:
+            changed = copy.deepcopy(answer)
+            changed["data"]["doshas"][key]["details"] |= change
+            assert ("Saravali" if "source_tier" in change else "Read this.") in _part(doshas_md(changed), key), (key, change)
+    # A known field with a value of another shape: the plain list of fields shows it.
+    for key in filled:
+        for field, value in answer["data"]["doshas"][key]["details"].items():
+            if value is None or value == [] or field.endswith(("_id", "_ids")):
                 continue
-            for word in _words(value, field):
-                word = re.sub(r"^H(\d+) hemmed$", r"\1", word)  # shown as "Houses hemmed: 5"
-                assert re.search(rf"(?<![\w.]){re.escape(word)}(?![\w])", part), (key, field, word)
-                checked += 1
-    assert checked > 60
+            changed = copy.deepcopy(answer)
+            changed["data"]["doshas"][key]["details"][field] = {"odd": "Read this."}
+            assert "Read this." in _part(doshas_md(changed), key), (key, field)
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -104,26 +234,28 @@ def test_no_line_of_a_dosha_is_said_twice(name: str):
 def test_kaal_sarp_shows_its_type_once_and_its_signs_by_name():
     doshas, md = _shown("asterwise_get_doshas.kaal_sarp")
     block, part = doshas["kaal_sarp"], _part(md, "kaal_sarp")
-    assert part.count(f"Type: {block['types'][0]}") == 1
-    assert f"Rahu sign: {SIGNS[block['details']['rahu_sign']]}" in part
-    assert f"Rahu house: {block['details']['rahu_house']}" in part
+    assert part.count(f"Type: {block['types'][0]}, named after the house of Rahu\n") == 1
+    assert f"Rahu in {SIGNS[block['details']['rahu_sign']]}, Ketu in " in part
 
 
-def test_houses_hemmed_are_the_ones_the_api_marks():
+def test_one_hemmed_house_does_not_read_as_a_number_of_houses():
+    seen = set()
     for name in FILES:
         doshas, md = _shown(name)
-        flags = doshas["papa_kartari"]["details"].get("per_house_flags")
-        if flags:
-            hemmed = [k for k, v in flags.items() if v]
-            assert f"Houses hemmed: {', '.join(hemmed) or 'none'}" in _part(md, "papa_kartari")
+        flags = doshas["papa_kartari"]["details"].get("per_house_flags") or {}
+        hemmed = [int(k) for k, v in flags.items() if v]
+        seen.add(min(len(hemmed), 2))
+        if len(hemmed) == 1:
+            assert f"House hemmed in by malefics: the {TH[hemmed[0]]}" in _part(md, "papa_kartari")
+    assert seen >= {1, 2}
 
 
 def test_the_factors_of_a_pitru_combination_are_said_once():
     doshas, md = _shown("asterwise_get_doshas.guru_chandal_and_pitru")
     details, part = doshas["pitru_dosha"]["details"], _part(md, "pitru_dosha")
-    assert details["factors"] and "- Factors:" not in part
-    head = part.split("- Indicators:")[0]
-    assert all(head.count(factor) == 1 for factor in details["factors"])
+    head = part.split("- General conditions")[0]
+    assert details["factors"] and all(head.count(factor) == 1 for factor in details["factors"])
+    assert "weight" not in head.lower()  # always 1 in the API; it reads as a grade, and the verses give none
 
 
 def test_nadi_dosha_is_not_called_absent():
@@ -137,32 +269,71 @@ def test_nadi_dosha_is_not_called_absent():
             assert "Nadi" not in md.split("### Not present: what was checked")[1].split("\n### ")[0]
 
 
+def _groups(md: str) -> dict[str, str]:
+    return dict(re.findall(r"^- \*\*([^*]+)\*\*: (.+)$", md.split("\n###")[0], re.M))
+
+
 @pytest.mark.parametrize("name", FILES)
-def test_a_missing_birth_time_is_told_at_every_dosha_that_needs_it(name: str):
+def test_without_a_birth_time_nothing_that_rests_on_the_lagna_is_a_fact(name: str):
     doshas, md = _shown(name)
-    seen = 0
+    no_time = "no_birth_time" in name
+    assert ("**No birth time was given**" in md) is no_time and ("(for sunrise only)" in md) is no_time
+    groups = _groups(md)
+    assert ("Cannot be decided without the birth time" in groups) is no_time
+    if not no_time:
+        return
+    undecided = groups["Cannot be decided without the birth time"]
     for key, block in doshas.items():
-        heading = [x for x in md.split("\n") if x.startswith(f"### {_label(key)}:")]
-        if block["needs_birth_time"]:
-            assert "birth time" in heading[0], key
-            seen += 1
-        elif heading:
-            assert "birth time" not in heading[0], key
-    assert bool(seen) == ("no_birth_time" in name)
+        for line in _part(md, key).split("\n\n")[0].split("\n"):
+            # Every house of the chart comes from the Lagna; a house counted from the Moon or Venus does not.
+            own_house = re.search(r"\bLagna\b|9th lord|the \d+(st|nd|rd|th) house|in house \d", line) and not re.match(r"\s*- From (the Moon|Venus):", line)
+            if line.lstrip().startswith("- ") and own_house and len(line) < 400:
+                assert line.endswith("(for sunrise only)"), (key, line)
+        if block["present"] and block["needs_birth_time"] and _label(key) in undecided:
+            assert "Only if the real birth time confirms it:" in _part(md, key)
+
+
+@pytest.mark.parametrize("key,details,present,group", [
+    ("kaal_sarp", {}, True, "Present"),  # by sign; the Lagna only names the type
+    ("shani_dosha", {"affliction_conditions": ["Saturn in house 8"]}, True, "Cannot be decided without the birth time"),
+    ("shani_dosha", {"affliction_conditions": ["Saturn in house 8", "Saturn combust"]}, True, "Present"),
+    ("papa_kartari", {"lagna": True, "chandra": False}, True, "Cannot be decided without the birth time"),
+    ("papa_kartari", {"lagna": False, "chandra": True}, True, "Present"),
+    ("pitru_dosha", {}, True, "Cannot be decided without the birth time"),
+    ("gulika", {}, True, "Cannot be decided without the birth time"),
+    ("mangal_dosha", {"from_moon": True, "cancellations": ["Jupiter aspects or conjoins Mars"]}, False, "Formed, but canceled"),
+    ("mangal_dosha", {"from_moon": False, "cancellations": ["Mars in own sign or exaltation"]}, False, "Not present"),
+    ("mangal_dosha", {"from_moon": True, "cancellations": ["Ascendant-specific cancellation (Yogakaraka Lagna)"]}, False,
+     "Cannot be decided without the birth time"),
+    ("mangal_dosha", {"from_moon": True, "cancellations": []}, True, "Cannot be decided without the birth time"),
+    ("kemadruma_dosha", {"formed": True, "cancellations": ["Planet in a kendra from the Ascendant (Sun)"]}, False,
+     "Cannot be decided without the birth time"),
+])
+def test_what_can_be_said_without_a_birth_time(key: str, details: dict[str, Any], present: bool, group: str):
+    block = {"present": present, "types": [], "details": details, "needs_birth_time": True}
+    md = doshas_md({"data": {"doshas": {key: block}, "birth_time_provided": False}})
+    assert _label(key) in _groups(md)[group]
 
 
 def test_a_canceled_dosha_does_not_read_as_severe():
     doshas, md = _shown("asterwise_get_doshas")
-    assert not doshas["mangal_dosha"]["present"] and doshas["mangal_dosha"]["details"]["severity"]
+    severity = doshas["mangal_dosha"]["details"]["severity"]
+    assert not doshas["mangal_dosha"]["present"] and severity
     part = _part(md, "mangal_dosha")
-    assert "- Severity before the cancellation: " in part and "- Severity: " not in part
+    assert f"- Severity before the cancellation: {severity}" in part and "- Severity: " not in part
+    assert "severity:" not in _groups(md)["Formed, but canceled"]
 
 
-def test_mars_counted_from_the_moon_is_not_called_the_house_of_the_moon():
-    doshas, md = _shown("asterwise_get_doshas")
-    house = doshas["mangal_dosha"]["details"]["moon_house"]
-    part = _part(md, "mangal_dosha")
-    assert f"House of Mars counted from the Moon: {house}\n" in part and "Moon house" not in part
+def test_the_reasons_are_words_and_not_rule_numbers():
+    for name in FILES:
+        md = _shown(name)[1]
+        assert "#79" not in md and "cond " not in md and "Yogakaraka Lagna" not in md
+
+
+def test_sade_sati_is_not_denied_from_a_birth_chart():
+    for name in FILES:
+        md = _shown(name)[1]
+        assert "Sade Sati: not checked here" in md and "Sade Sati from natal" not in md
 
 
 @pytest.mark.parametrize("doshas", [
@@ -244,11 +415,52 @@ def test_the_tool_answers_in_this_layout_and_json_is_the_api_answer(name: str, m
 def test_the_compatibility_tool_says_how_rajju_and_vedha_stand(monkeypatch):
     shown = _call(monkeypatch, "asterwise_get_compatibility", _answer("asterwise_get_compatibility"),
                   {"person1": BIRTH, "person2": BIRTH})
-    top = shown.split("## Full compatibility payload")[0]
+    top = shown.split("## All details")[0]
     assert "- **Rajju**: " in top and "- **Vedha**: " in top
+    answer = _answer("asterwise_get_compatibility")["data"]["classical_vetoes"]
+    assert all(shown.count(answer[code]["description"]) == 1 for code in ("rajju", "vedha"))
+    assert "**A Veto Still Counts**: " in shown and "has_veto" not in shown.lower().replace(" ", "_")
+
+
+@pytest.mark.parametrize("tool", ["asterwise_get_porutham", "asterwise_get_thirumana_porutham"])
+def test_a_check_that_passed_does_not_read_as_a_veto(tool: str, monkeypatch):
+    shown = _call(monkeypatch, tool, _answer(tool), {"person1": BIRTH, "person2": BIRTH})
+    assert "Is Veto" not in shown and shown.count("**Can Rule Out A Match When It Fails**: Yes") == 2
+
+
+def test_dashakoot_names_the_two_nakshatras(monkeypatch):
+    answer = _answer("asterwise_get_dashakoot")
+    answer["data"]["supplementary"]["vedha"] |= {"boy_nakshatra": 0, "girl_nakshatra": 26}
+    shown = _call(monkeypatch, "asterwise_get_dashakoot", answer, {"person1": BIRTH, "person2": BIRTH})
+    assert "**Boy Nakshatra**: Ashwini" in shown and "**Girl Nakshatra**: Revati" in shown
+    code = _call(monkeypatch, "asterwise_get_dashakoot", answer, {"person1": BIRTH, "person2": BIRTH, "response_format": "json"})
+    assert json.loads(code)["data"]["supplementary"]["vedha"]["girl_nakshatra"] == 26
+
+
+def test_the_lo_shu_grid_says_which_number_is_counted(monkeypatch):
+    answer = _answer("asterwise_get_lo_shu_grid")
+    answer["data"]["grid"] = [[1, 0, 2], [0, 5, 0], [0, 3, 0]]
+    shown = _call(monkeypatch, "asterwise_get_lo_shu_grid", answer, {"date": "1990-01-01"})
+    assert "**Top row**: 4: 1, 9: 0, 2: 2" in shown.replace("Top Row", "Top row")
+    assert "**Middle row**: 3: 0, 5: 5, 7: 0" in shown.replace("Middle Row", "Middle row")
+    assert "**Bottom row**: 8: 0, 1: 3, 6: 0" in shown.replace("Bottom Row", "Bottom row")
 
 
 def test_the_tamil_panchanga_names_yamagandam_once_with_its_tamil_name(monkeypatch):
     shown = _call(monkeypatch, "asterwise_get_tamil_panchanga", _answer("asterwise_get_tamil_panchanga"),
                   {"date": "2026-12-25", "lat": 13.08, "lon": 80.27, "timezone": "Asia/Kolkata"})
     assert shown.count("Yamagandam (in Tamil: Emagandam)") == 1 and shown.count("Emagandam") == 1
+
+
+@pytest.mark.parametrize("key,block,said", [
+    ("gandmool_dosha", {"details": {}}, True),
+    ("grahan_dosha", {"types": ["Chandra Grahan Dosha (Rahu)"], "details": {}}, True),
+    ("grahan_dosha", {"types": ["Surya Grahan Dosha (Rahu)"], "details": {}}, False),
+    ("papa_kartari", {"details": {"chandra": True}, "needs_birth_time": True}, True),
+    ("shrapit_dosha", {"details": {}}, False),
+])
+def test_a_dosha_from_the_moon_says_so_without_a_birth_time(key: str, block: dict[str, Any], said: bool):
+    for given in (False, True):
+        block = {**block, "present": True, "needs_birth_time": block.get("needs_birth_time", False) and not given}
+        md = doshas_md({"data": {"doshas": {key: block}, "birth_time_provided": given}})
+        assert ("(for the Moon at sunrise)" in _groups(md)["Present"]) is (said and not given)

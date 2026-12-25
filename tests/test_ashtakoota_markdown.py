@@ -28,7 +28,7 @@ def test_present_but_lifted_rajju_names_the_exception():
     )
     assert "**Rajju**: present, not counted (sign-lord exception)." in md
     assert "**Vedha**: present, not counted (sign-lord exception)." in md
-    assert "counted against the match" not in md.split("Full compatibility payload")[0]
+    assert "counted against the match" not in md.split("All details")[0]
 
 
 def test_absent_checks_and_missing_block():
