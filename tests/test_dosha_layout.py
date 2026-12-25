@@ -676,7 +676,7 @@ def test_a_text_at_the_top_is_not_said_or_pointed_to_again(name, times, monkeypa
     answer = _answer("asterwise_get_compatibility")
     text = (f"{name} Dosha (Kati): both Moon nakshatras are in one group. " * times).strip()
     answer["data"]["classical_vetoes"][name.lower()] |= {"present": True, "counted": True, "description": text}
-    veto = {"veto_type": name, "severity": "critical", "description": text, "body_part": "Kati"}
+    veto = {"veto_type": name, "veto_type_id": name.lower(), "severity": "critical", "description": text, "body_part": "Kati", "body_part_id": "kati", "nakshatra_pair": None}
     answer["data"]["compatibility_narrative"]["concerns"].append(veto)
     shown = _call(monkeypatch, "asterwise_get_compatibility", answer, {"person1": BIRTH, "person2": BIRTH})
     assert shown.count(text) == 1 and "identical to" not in shown

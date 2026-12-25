@@ -79,7 +79,7 @@ def _concern(item: Any, told: dict[str, str]) -> Any:
         text, known = f"see {name} at the top", at_the_top
     else:
         known = text
-    more = "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in item.items() if k not in ("veto_type", "description") and str(v) not in known)
+    more = "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in without_ids_and_nulls(item).items() if k not in ("veto_type", "description") and str(v) not in known)
     return f"{name}, counted against the match{f' ({more})' if more else ''}: {text}"
 
 
