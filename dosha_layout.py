@@ -15,8 +15,8 @@ of the counting method) are left out; all of them are in the JSON answer. An ans
 in the general layout: "none" is only ever said about doshas the API has checked.
 
 Without a birth time the API works with sunrise. Every line that depends on
-the Lagna or on the place of the Moon then says so, and a dosha that rests on
-the Lagna is not called present.
+the Lagna or on the place of the Moon then says so, in the lists at the top
+too, and a dosha that rests on the Lagna is called neither present nor absent.
 """
 
 from __future__ import annotations
@@ -39,20 +39,24 @@ _SIGNS = ("Mesha", "Vrishabha", "Mithuna", "Karka", "Simha", "Kanya", "Tula", "V
 _WEEKDAYS = ("Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
 # Compares two charts, so the answer for one chart can only say that it was not checked.
 _TWO_CHARTS = frozenset({"nadi_dosha"})
+# Without a birth time only these can be called absent as a plain fact: no Moon and no Lagna in their rules (for Mangal
+# Dosha, only where it is canceled whatever the Lagna is). A dosha that is new here is taken to rest on the Moon.
+_SAME_ALL_DAY = frozenset({"mangal_dosha", "guru_chandal", "shrapit_dosha"})
 # What a line rests on, as it is said behind the line when the birth time is not known.
 FIXED, LAGNA, MOON = "", " (for sunrise only)", " (for the Moon at sunrise)"
-# The API's short reasons, in words that need no rulebook beside them.
+# The API's short reasons, in words that need no rulebook beside them, and the name of a field inside a text.
 _PLAIN_WORDS = {
     "Ascendant-specific cancellation (Yogakaraka Lagna)":
         "the Lagna is Karka or Simha, for which Mars is a yogakaraka (a very helpful planet)",
     "House-specific sign exception (#79 cond 4)": "Mars is in a sign that is an exception for its house from the Lagna",
     "Ascendant-specific reduction (Mars as Lagna lord): severity lowered one tier (#79 cond 5)":
         "Mars rules the Lagna, so the severity is one step lower",
+    "deep_gandanta": "deep gandanta",
 }
 # These cancel Mangal Dosha from every point, whatever the Lagna is.
 _CANCELS_ANYWHERE = frozenset({"Mars in own sign or exaltation", "Jupiter aspects or conjoins Mars", "Venus aspects or conjoins Mars"})
 _SOURCES = {"External": "later tradition, not the classical texts"}
-_DIGNITIES = {"own": "in its own sign", "exalted": "exalted", "debilitated": "debilitated", "neutral": "neutral"}
+_DIGNITIES = {"own": "in its own sign", "exalted": "exalted", "debilitated": "debilitated", "neutral": "in a neutral sign"}
 _PROPER = re.compile(r"\b(sun|moon|mars|mercury|jupiter|venus|saturn|rahu|ketu|lagna|sade sati)\b")
 # Shown in their own place, not in the list of details.
 _OWN_PLACE = frozenset({"present", "types", "needs_birth_time", "interpretation_summary", "keywords", "remedies", "details"})
@@ -197,7 +201,8 @@ def _mangal(f: _Facts) -> list[Line]:
         lines.append((f"Canceled by: {'; '.join(map(_line, every))}", _lagna_if(_names_lagna(every))))
     if severity := f.take("severity"):
         severity = _text(severity)
-        lines.append((f"Severity{' before the cancellation' if _canceled(f.block) else ''}: {severity}", LAGNA))
+        whose = " (taken from the Lagna)" if "Lagna" in rows and len(rows) > 1 else ""
+        lines.append((f"Severity{' before the cancellation' if _canceled(f.block) else ''}: {severity}{whose}", LAGNA))
     lines += [(_line(note), _lagna_if(_names_lagna(note))) for note in _items(f.take("notes"))]
     if rows:
         lines.append((f"Mars retrograde: {_yes(f.take('retrograde_potency'))}", FIXED))
@@ -273,7 +278,7 @@ def _guru_chandal(f: _Facts) -> list[Line]:
     f.take("with_rahu", "with_ketu")
     f.said("primary_conjunction", d.get("primary_conjunction") is True and "in the same sign" in said)
     f.said("secondary_aspect", d.get("secondary_aspect") is False)  # there is no aspect variant; a constant
-    lines.append((f"Eased, because Jupiter is exalted or in its own sign: {_yes(f.take('mitigated'))}", FIXED))
+    lines.append((f"Eased by Jupiter being exalted or in its own sign: {_yes(f.take('mitigated'))}", FIXED))
     return lines + f.source()
 
 
@@ -300,7 +305,8 @@ def _papa_kartari(f: _Facts) -> list[Line]:
     lines.append((f"Malefics in this chart: {_line(_items(f.take('malefics')))}", MOON))
     houses = [int(h) for h, yes in f.take("per_house_flags").items() if yes]
     which = f"the {_and(map(_th, houses))}" if houses else "none"
-    lines.append((f"{'House' if len(houses) == 1 else 'Houses'} hemmed in by malefics: {which}", LAGNA))
+    lines.append((f"{'House' if len(houses) == 1 else 'Houses'} hemmed in by malefics "
+                  f"(only the Lagna and the Moon count for the dosha): {which}", LAGNA))
     f.said("notes", (f.details.get("notes") or []) == [f"H{h} hemmed" for h in houses])
     return lines
 
@@ -321,7 +327,7 @@ def _pitru(f: _Facts) -> list[Line]:
     if "description" not in f.told and (said := f.take("description")):
         lines.insert(0, (_line(said), LAGNA))
     if general := _items(f.take("indicators")):
-        lines.append((f"General conditions of the Sun and the 9th lord, which do not make the dosha: {'; '.join(map(_text, general))}", LAGNA))
+        lines.append((f"General conditions of the Sun and the 9th lord, which on their own do not make the dosha: {'; '.join(map(_text, general))}", LAGNA))
     return lines
 
 
@@ -348,7 +354,7 @@ def _gulika(f: _Facts) -> list[Line]:
     if part is not None and period is not None and weekday is not None:
         if part not in range(1, 9) or period not in ("day", "night"):
             raise ValueError(part, period)
-        lines.append((f"Worked out from part {part} of 8 of the {period}, {_WEEKDAYS[weekday]} counted from sunrise", LAGNA))
+        lines.append((f"Worked out from part {part} of 8 of the {period}; the weekday, counted from sunrise to sunrise, is {_WEEKDAYS[weekday]}", LAGNA))
     else:
         f.told -= {"portion_1based", "period", "vedic_weekday"}
     return lines
@@ -406,7 +412,7 @@ def _told(key: str, block: dict[str, Any], *, no_time: bool) -> list[str]:
     return [f"- {_sentence(text)}{rests_on if no_time else ''}" for text, rests_on in lines if text]
 
 
-def _texts(block: dict[str, Any], *, undecided: bool = False) -> list[str]:
+def _texts(block: dict[str, Any], *, only_if: bool = False) -> list[str]:
     """The summary, keywords and remedies of a dosha."""
     lines: list[str] = []
     if not _is_empty(block.get("interpretation_summary")):
@@ -417,7 +423,7 @@ def _texts(block: dict[str, Any], *, undecided: bool = False) -> list[str]:
         remedies = block["remedies"]
         lines += ["", "Traditional remedies:"]
         lines += [f"- {_line(r)}" for r in remedies] if isinstance(remedies, list) else [f"- {_line(remedies)}"]
-    return ["", "Only if the real birth time confirms it:", *lines] if lines and undecided else lines
+    return ["", "What it means, if the real birth time confirms it:", *lines] if lines and only_if else lines
 
 
 def _canceled(block: dict[str, Any]) -> bool:
@@ -448,11 +454,23 @@ def _group(key: str, block: dict[str, Any]) -> str:
     return "canceled" if _canceled(block) else "two charts" if key in _TWO_CHARTS else "absent"
 
 
-def _from_the_moon(key: str, block: dict[str, Any]) -> bool:
-    """True for a dosha that is present because of where the Moon is; the Moon changes sign or nakshatra on most days."""
-    if key == "papa_kartari":
-        return block["details"].get("chandra") is True
-    return key == "gandmool_dosha" or (key == "grahan_dosha" and any("Chandra" in str(t) for t in block.get("types") or []))
+def _at_sunrise(key: str, block: dict[str, Any], group: str) -> str:
+    """Without a birth time: MOON for a dosha that stands in its group because of where the Moon is.
+
+    The Moon changes its nakshatra on most days and its sign on many.
+    """
+    d = block["details"]
+    if group == "absent":
+        return FIXED if key in _SAME_ALL_DAY else MOON
+    if group == "canceled":  # Mangal Dosha: canceled whatever the time, but formed from the Moon alone it may not form at all
+        return FIXED if d.get("from_venus") else MOON
+    if group != "present":
+        return FIXED
+    if key == "grahan_dosha":  # the Sun with a node lasts all day
+        return MOON if all("Chandra" in str(t) for t in block.get("types") or ["Chandra"]) else FIXED
+    if key in ("kaal_sarp", "kaal_amrit", "kemadruma_dosha", "gandmool_dosha", "papa_kartari"):
+        return MOON
+    return FIXED
 
 
 def _as_expected(doshas: Any) -> bool:
@@ -474,24 +492,31 @@ def doshas_md(payload: dict[str, Any]) -> str:
     for key, block in doshas.items():
         groups[_group(key, block)].append(key)
 
-    def listed(key: str) -> str:
-        severity = doshas[key]["details"].get("severity") if key == "mangal_dosha" and doshas[key]["present"] else None
-        if key == "kaal_sarp" and doshas[key].get("needs_birth_time"):
-            return f"{_name(key)} (its type needs the birth time)"
-        if no_time and doshas[key]["present"] and _group(key, doshas[key]) == "present" and _from_the_moon(key, doshas[key]):
-            return f"{_name(key)}{MOON}"
-        return f"{_name(key)} (severity: {severity})" if severity and not no_time else _name(key)
+    # Per dosha, what its place in the list rests on; nothing to say when the birth time is known.
+    marks = {k: _at_sunrise(k, doshas[k], g) if no_time else FIXED for g, keys in groups.items() for k in keys}
 
-    def names(group: str) -> str:
-        return ", ".join(map(listed, groups[group]))
+    def listed(key: str, group: str) -> str:
+        remarks = [marks[key].strip(" ()")] if marks[key] and group != "absent" else []
+        if key == "kaal_amrit" and group == "present":
+            remarks.append("the mirror of Kaal Sarp, not a dosha")
+        if key == "kaal_sarp" and group == "present" and doshas[key].get("needs_birth_time"):
+            remarks.append("its type needs the birth time")
+        if key == "mangal_dosha" and group == "present" and not no_time and (severity := doshas[key]["details"].get("severity")):
+            remarks.append(f"severity: {_line(severity)}")
+        return f"{_name(key)} ({'; '.join(remarks)})" if remarks else _name(key)
+
+    def names(group: str, *only: str) -> str:
+        return ", ".join(listed(k, group) for k in groups[group] if not only or marks[k] in only)
 
     lines = ["## Doshas", "", f"- **Present**: {names('present') or 'none'}"]
     if groups["canceled"]:
         lines.append(f"- **Formed, but canceled**: {names('canceled')}")
     if groups["undecided"]:
-        lines.append(f"- **Cannot be decided without the birth time**: {names('undecided')}")
-    if groups["absent"]:
-        lines.append(f"- **Not present**: {names('absent')}")
+        lines.append(f"- **Not decided without the birth time**: {names('undecided')}")
+    if absent := names("absent", FIXED):
+        lines.append(f"- **Not present**: {absent}")
+    if absent := names("absent", MOON):
+        lines.append(f"- **Not present for the Moon at sunrise (can be different at the real birth time)**: {absent}")
     if groups["two charts"]:
         lines.append(f"- **Not checked, because it compares two charts**: {names('two charts')}")
     if no_time:
@@ -501,11 +526,11 @@ def doshas_md(payload: dict[str, Any]) -> str:
                   "\"for the Moon at sunrise\". Now and then the Sun or another planet also changes sign that day."]
 
     for group, state in (("present", "present"), ("canceled", "formed, but canceled"),
-                         ("undecided", "cannot be decided without the birth time")):
+                         ("undecided", "not decided without the birth time")):
         for key in groups[group]:
             block = doshas[key]
-            lines += ["", f"### {_name(key)}: {state}", *_told(key, block, no_time=no_time),
-                      *_texts(block, undecided=group == "undecided")]
+            lines += ["", f"### {_name(key)}: {state}{marks[key]}", *_told(key, block, no_time=no_time),
+                      *_texts(block, only_if=group == "undecided" or bool(marks[key]))]
 
     for group, title in (("absent", "Not present: what was checked"), ("two charts", "Not checked for one chart")):
         notes = [(key, [*_told(key, doshas[key], no_time=no_time), *filter(None, _texts(doshas[key]))]) for key in groups[group]]

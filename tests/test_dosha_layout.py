@@ -85,7 +85,7 @@ def _flanks(who: str):
 def _hemmed(value: dict[str, bool], d: dict[str, Any]) -> list[str]:
     houses = [TH[int(k)] for k, v in value.items() if v]
     start = "House" if len(houses) == 1 else "Houses"
-    return [f"{start} hemmed in by malefics: {'the ' + ' and '.join(', '.join(houses).rsplit(', ', 1)) if houses else 'none'}"]
+    return [f"{start} hemmed in by malefics (only the Lagna and the Moon count for the dosha): {'the ' + ' and '.join(', '.join(houses).rsplit(', ', 1)) if houses else 'none'}"]
 
 
 def _constant(only: Any):
@@ -123,7 +123,7 @@ SAID: dict[str, dict[str, Any]] = {
         "natal_afflicted": lambda v, d: [f"Saturn afflicted at birth: {YES[v]}"],
         "natal_saturn_affliction": lambda v, d: [f"Saturn afflicted at birth: {YES[v]}"],
         "affliction_conditions": lambda v, d: [f"What afflicts Saturn: {x}" for x in v],
-        "saturn_dignity": lambda v, d: [f"Saturn by sign: {'in its own sign' if v == 'own' else v}"],
+        "saturn_dignity": lambda v, d: [f"Saturn by sign: { {'own': 'in its own sign', 'neutral': 'in a neutral sign'}.get(v, v) }"],
         "saturn_house": lambda v, d: [f"Saturn in house {v}" if v in (8, 12) else f"Saturn in the {TH[v]} house"],
         "sade_sati_note": lambda v, d: ["it depends on where Saturn is now"],
         "sade_sati_from_natal": lambda v, d: [*_constant(False)(v, d), "Sade Sati: not checked here"],
@@ -154,7 +154,7 @@ SAID: dict[str, dict[str, Any]] = {
     "pitru_dosha": {
         "description": lambda v, d: v.split("; "), "factors": _names, "combinations": _names,
         "combinations_detail": lambda v, d: [w for r in v for w in (*_constant(1)(r["weight"], d), r["verse"], r["description"], *r["factors"])],
-        "indicators": lambda v, d: ["which do not make the dosha: " + "; ".join(v)] if v else [],
+        "indicators": lambda v, d: ["which on their own do not make the dosha: " + "; ".join(v)] if v else [],
     },
     "gandmool_dosha": {
         "description": lambda v, d: [v], "nakshatra": lambda v, d: [v], "pada": lambda v, d: [f"Pada: {v}"],
@@ -165,8 +165,8 @@ SAID: dict[str, dict[str, Any]] = {
         "longitude": lambda v, d: [f"{v:.4f}".rstrip("0").rstrip(".") + "°)"], "sign_name": lambda v, d: [f"° {v} ("],
         "sign_index": lambda v, d: [f"° {SIGNS[v]} ("], "house": lambda v, d: [f"Gulika in the {TH[v]} house"],
         "dosha_sensitive": lambda v, d: ["the sensitive ones are the 1st, 5th, 7th, 8th and 9th"],
-        "portion_1based": lambda v, d: [f"part {v} of 8"], "period": lambda v, d: [f"of the {v},"],
-        "vedic_weekday": lambda v, d: [f"{WEEKDAYS[v]} counted from sunrise"],
+        "portion_1based": lambda v, d: [f"part {v} of 8"], "period": lambda v, d: [f"of the {v};"],
+        "vedic_weekday": lambda v, d: [f"the weekday, counted from sunrise to sunrise, is {WEEKDAYS[v]}"],
     },
 }
 SAID["kaal_amrit"] = {**SAID["kaal_sarp"], "orientation": lambda v, d: ["from Ketu forward to Rahu"]}
@@ -183,8 +183,8 @@ def lost(key: str, block: dict[str, Any], part: str) -> list[tuple[str, str]]:
         if field == "severity":  # one of the two lines
             words = words[block["present"] is False:][:1]
         out += [(field, w) for w in words if w not in part]
-    for field in ("interpretation_summary",):
-        out += [(field, w) for w in (block.get(field) or "").split("\n") if w not in part]
+    summary = (block.get("interpretation_summary") or "").replace("deep_gandanta", "deep gandanta")  # a field name inside the text
+    out += [("interpretation_summary", w) for w in summary.split("\n") if w not in part]
     out += [("keywords", w) for w in block.get("keywords") or [] if w not in part]
     out += [("remedies", w) for w in block.get("remedies") or [] if f"- {w}" not in part]
     out += [("types", w) for w in block.get("types") or [] if re.sub(r"[()]| with", "", w).split()[-1] not in part]
@@ -246,7 +246,7 @@ def test_one_hemmed_house_does_not_read_as_a_number_of_houses():
         hemmed = [int(k) for k, v in flags.items() if v]
         seen.add(min(len(hemmed), 2))
         if len(hemmed) == 1:
-            assert f"House hemmed in by malefics: the {TH[hemmed[0]]}" in _part(md, "papa_kartari")
+            assert f"House hemmed in by malefics (only the Lagna and the Moon count for the dosha): the {TH[hemmed[0]]}" in _part(md, "papa_kartari")
     assert seen >= {1, 2}
 
 
@@ -279,10 +279,10 @@ def test_without_a_birth_time_nothing_that_rests_on_the_lagna_is_a_fact(name: st
     no_time = "no_birth_time" in name
     assert all((words in md) is no_time for words in ("**No birth time was given**", "(for sunrise only)", "(for the Moon at sunrise)"))
     groups = _groups(md)
-    assert ("Cannot be decided without the birth time" in groups) is no_time
+    assert ("Not decided without the birth time" in groups) is no_time
     if not no_time:
         return
-    undecided = groups["Cannot be decided without the birth time"]
+    undecided = groups["Not decided without the birth time"]
     for key, block in doshas.items():
         for line in _part(md, key).split("\n\n")[0].split("\n"):
             # Every house of the chart comes from the Lagna; a house counted from the Moon or Venus does not.
@@ -290,29 +290,65 @@ def test_without_a_birth_time_nothing_that_rests_on_the_lagna_is_a_fact(name: st
             if line.lstrip().startswith("- ") and own_house and len(line) < 400:
                 assert line.endswith("(for sunrise only)"), (key, line)
         if block["present"] and block["needs_birth_time"] and _label(key) in undecided:
-            assert "Only if the real birth time confirms it:" in _part(md, key)
+            assert "What it means, if the real birth time confirms it:" in _part(md, key)
 
 
 @pytest.mark.parametrize("key,details,present,group", [
     ("kaal_sarp", {}, True, "Present"),  # by sign; the Lagna only names the type
-    ("shani_dosha", {"affliction_conditions": ["Saturn in house 8"]}, True, "Cannot be decided without the birth time"),
+    ("shani_dosha", {"affliction_conditions": ["Saturn in house 8"]}, True, "Not decided without the birth time"),
     ("shani_dosha", {"affliction_conditions": ["Saturn in house 8", "Saturn combust"]}, True, "Present"),
-    ("papa_kartari", {"lagna": True, "chandra": False}, True, "Cannot be decided without the birth time"),
+    ("papa_kartari", {"lagna": True, "chandra": False}, True, "Not decided without the birth time"),
     ("papa_kartari", {"lagna": False, "chandra": True}, True, "Present"),
-    ("pitru_dosha", {}, True, "Cannot be decided without the birth time"),
-    ("gulika", {}, True, "Cannot be decided without the birth time"),
+    ("pitru_dosha", {}, True, "Not decided without the birth time"),
+    ("gulika", {}, True, "Not decided without the birth time"),
     ("mangal_dosha", {"from_moon": True, "cancellations": ["Jupiter aspects or conjoins Mars"]}, False, "Formed, but canceled"),
     ("mangal_dosha", {"from_moon": False, "cancellations": ["Mars in own sign or exaltation"]}, False, "Not present"),
+    ("new_dosha", {}, True, "Not decided without the birth time"),
     ("mangal_dosha", {"from_moon": True, "cancellations": ["Ascendant-specific cancellation (Yogakaraka Lagna)"]}, False,
-     "Cannot be decided without the birth time"),
-    ("mangal_dosha", {"from_moon": True, "cancellations": []}, True, "Cannot be decided without the birth time"),
+     "Not decided without the birth time"),
+    ("mangal_dosha", {"from_moon": True, "cancellations": []}, True, "Not decided without the birth time"),
     ("kemadruma_dosha", {"formed": True, "cancellations": ["Planet in a kendra from the Ascendant (Sun)"]}, False,
-     "Cannot be decided without the birth time"),
+     "Not decided without the birth time"),
 ])
 def test_what_can_be_said_without_a_birth_time(key: str, details: dict[str, Any], present: bool, group: str):
     block = {"present": present, "types": [], "details": details, "needs_birth_time": True}
     md = doshas_md({"data": {"doshas": {key: block}, "birth_time_provided": False}})
     assert _label(key) in _groups(md)[group]
+
+
+_AT_SUNRISE = "Not present for the Moon at sunrise (can be different at the real birth time)"
+
+
+@pytest.mark.parametrize("key,types,details,present,group,remark", [
+    ("grahan_dosha", ["Chandra Grahan (Rahu)"], {}, True, "Present", " (for the Moon at sunrise)"),
+    ("grahan_dosha", ["Surya Grahan (Rahu)"], {}, True, "Present", ""),
+    ("grahan_dosha", ["Surya Grahan (Rahu)", "Chandra Grahan (Rahu)"], {}, True, "Present", ""),
+    ("grahan_dosha", [], {}, False, _AT_SUNRISE, ""),
+    ("gandmool_dosha", [], {}, True, "Present", " (for the Moon at sunrise)"),
+    ("gandmool_dosha", [], {}, False, _AT_SUNRISE, ""),
+    ("kaal_sarp", ["Anant"], {}, True, "Present", " (for the Moon at sunrise; its type needs the birth time)"),
+    ("kaal_sarp", [], {}, False, _AT_SUNRISE, ""),
+    ("kaal_amrit", [], {}, True, "Present", " (for the Moon at sunrise; the mirror of Kaal Sarp, not a dosha)"),
+    ("kaal_amrit", [], {}, False, _AT_SUNRISE, ""),
+    ("kemadruma_dosha", [], {"formed": False}, False, _AT_SUNRISE, ""),
+    ("papa_kartari", [], {"chandra": True}, True, "Present", " (for the Moon at sunrise)"),
+    ("shrapit_dosha", [], {}, False, "Not present", ""),
+    ("shrapit_dosha", [], {}, True, "Present", ""),
+    ("guru_chandal", [], {}, False, "Not present", ""),
+    ("mangal_dosha", [], {"from_moon": True, "from_venus": False, "cancellations": ["Venus aspects or conjoins Mars"]}, False,
+     "Formed, but canceled", " (for the Moon at sunrise)"),
+    ("mangal_dosha", [], {"from_moon": True, "from_venus": True, "cancellations": ["Venus aspects or conjoins Mars"]}, False,
+     "Formed, but canceled", ""),
+    ("new_dosha", [], {}, False, _AT_SUNRISE, ""),
+])
+def test_the_lists_at_the_top_say_what_rests_on_the_moon(key, types, details, present, group, remark):
+    """The Moon moves on during the day: "not present" can be as wrong as "present" at the real birth time."""
+    needs = key in ("kaal_sarp", "papa_kartari", "mangal_dosha") and (present or key == "mangal_dosha")
+    block = {"present": present, "types": types, "details": details, "needs_birth_time": needs}
+    groups = _groups(doshas_md({"data": {"doshas": {key: block}, "birth_time_provided": False}}))
+    assert groups[group] == _label(key) + remark
+    with_time = _groups(doshas_md({"data": {"doshas": {key: {**block, "needs_birth_time": False}}, "birth_time_provided": True}}))
+    assert _AT_SUNRISE not in with_time and "sunrise" not in str(with_time)
 
 
 def test_a_cancellation_that_does_not_need_the_birth_time_is_said_as_a_fact():

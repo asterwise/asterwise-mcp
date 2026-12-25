@@ -28,7 +28,28 @@ _NAKSHATRAS = (
     "Uttara Bhadrapada", "Revati",
 )
 # "Is Veto: Yes" on a check that passed reads as a veto; the field says what kind of check it is.
-_VETO_LABELS = {"is_veto": "Can Rule Out A Match When It Fails", "has_veto": "A Veto Still Counts"}
+_LABELS = {
+    "is_veto": "Can Rule Out A Match When It Fails", "has_veto": "A Veto Still Counts",
+    "nadi_cancelled": "Nadi Canceled", "bhakoot_cancelled": "Bhakoot Canceled", "cancelled_doshas": "Canceled Doshas",
+    "nadi_dosha_cancelled": "Nadi Dosha Canceled", "bhakoot_dosha_cancelled": "Bhakoot Dosha Canceled",
+}
+
+
+# The API sends the sign-lord exception that sets a failed check aside as a code.
+_EXCEPTIONS = {
+    "same_sign_lord": "both Moon signs have the same lord",
+    "friendly_sign_lords": "the lords of the two Moon signs are friends",
+    "opposite_signs": "the two Moon signs are opposite each other",
+}
+
+
+def _in_words(value: Any) -> Any:
+    """The answer with the codes of ``exception`` fields in words; a code that is new here stays as it is."""
+    if isinstance(value, list):
+        return [_in_words(v) for v in value]
+    if not isinstance(value, dict):
+        return value
+    return {k: _EXCEPTIONS.get(v, v) if k == "exception" and isinstance(v, str) else _in_words(v) for k, v in value.items()}
 
 
 def _named_nakshatras(data: dict[str, Any]) -> dict[str, Any]:
@@ -46,9 +67,12 @@ def _named_nakshatras(data: dict[str, Any]) -> dict[str, Any]:
 
 
 def _ashtakoota_md(data: dict[str, Any]) -> str:
-    lines = [
-        "## Ashtakoota (Guna Milan)",
-        "",
+    answer = data["data"] if isinstance(data.get("data"), dict) else data
+    score, level = answer.get("total_score"), answer.get("compatibility_level")
+    lines = ["## Ashtakoota (Guna Milan)", ""]
+    if isinstance(score, (int, float)) and not isinstance(score, bool):
+        lines += [f"- **Score**: {score} of 36{f' ({level})' if isinstance(level, str) and level else ''}", ""]
+    lines += [
         "Rajju and Vedha are South Indian porutham checks, not kootas: they are shown beside the score and never change it. They follow Kalaprakasika (1917), whose sign-lord exception can set them aside; 'A Veto Still Counts' is yes only when one is not set aside.",
         "",
     ]
@@ -63,7 +87,6 @@ def _ashtakoota_md(data: dict[str, Any]) -> str:
                     f"{row.get('max', '—')} | {row.get('notes', '')} |"
                 )
         lines.append("")
-    answer = data["data"] if isinstance(data.get("data"), dict) else data
     vetoes = answer.get("classical_vetoes") or {}
     for code in ("rajju", "vedha"):
         block = vetoes.get(code)
@@ -81,7 +104,7 @@ def _ashtakoota_md(data: dict[str, Any]) -> str:
         answer = {**answer, "classical_vetoes": vetoes}
         data = {**data, "data": answer} if isinstance(data.get("data"), dict) else answer
     lines.append("")
-    lines.append(structured_markdown("All details", without_ids_and_nulls(data), labels=_VETO_LABELS))
+    lines.append(structured_markdown("All details", _in_words(without_ids_and_nulls(data)), labels=_LABELS))
     return "\n".join(lines)
 
 
@@ -147,7 +170,7 @@ def register(mcp: FastMCP) -> None:
             return format_tool_result(
                 data,
                 response_format,
-                lambda d: structured_markdown("Dashakoot", without_ids_and_nulls(_named_nakshatras(d))),
+                lambda d: structured_markdown("Dashakoot", without_ids_and_nulls(_named_nakshatras(d)), labels=_LABELS),
             )
     @mcp.tool(
         name="asterwise_get_papasamyam",
@@ -211,7 +234,7 @@ def register(mcp: FastMCP) -> None:
             return format_tool_result(
                 data,
                 response_format,
-                lambda d: structured_markdown("Porutham", without_ids_and_nulls(d), labels=_VETO_LABELS),
+                lambda d: structured_markdown("Porutham", _in_words(without_ids_and_nulls(d)), labels=_LABELS),
             )
     @mcp.tool(
         name="asterwise_get_thirumana_porutham",
@@ -243,5 +266,5 @@ def register(mcp: FastMCP) -> None:
             return format_tool_result(
                 data,
                 response_format,
-                lambda d: structured_markdown("Thirumana Porutham", without_ids_and_nulls(d), labels=_VETO_LABELS),
+                lambda d: structured_markdown("Thirumana Porutham", _in_words(without_ids_and_nulls(d)), labels=_LABELS),
             )

@@ -228,6 +228,7 @@ PLAIN = {
     "House-specific sign exception (#79 cond 4)": "Mars is in a sign that is an exception for its house from the Lagna",
     "Ascendant-specific reduction (Mars as Lagna lord): severity lowered one tier (#79 cond 5)":
         "Mars rules the Lagna, so the severity is one step lower",
+    "deep_gandanta": "deep gandanta",
 }
 
 
@@ -242,7 +243,7 @@ def test_no_statement_of_the_answer_is_lost(name: str):
     doshas, md = _doshas(name)
     for key, block in doshas.items():
         if block["present"]:
-            assert block["interpretation_summary"] in md
+            assert _in_words(block["interpretation_summary"]) in md
             assert all(remedy in md for remedy in block["remedies"] or [])
             assert all(word in md for word in block["keywords"] or [])
         details = block["details"]
@@ -259,8 +260,8 @@ def test_present_canceled_and_undecided_are_told_apart():
     assert "- **Formed, but canceled**: Mangal Dosha, Kemadruma Dosha\n" in md
     assert "### Mangal Dosha: formed, but canceled" in md
     _, md = _doshas("asterwise_get_doshas.no_birth_time")
-    assert "Gulika" not in md.split("\n- **Cannot")[0]
-    undecided = md.split("- **Cannot be decided without the birth time**: ")[1].split("\n")[0]
+    assert "Gulika" not in md.split("\n- **Not decided")[0]
+    undecided = md.split("- **Not decided without the birth time**: ")[1].split("\n")[0]
     assert "Shani Dosha" in undecided and "Gulika" in undecided
     # Jupiter cancels Mangal Dosha here whatever the birth time is.
     assert "- **Formed, but canceled**: Mangal Dosha\n" in md and "Mangal Dosha" not in undecided

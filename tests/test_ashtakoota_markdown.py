@@ -1,6 +1,6 @@
 """The Ashtakoota markdown shows each Rajju/Vedha state the API can return."""
 
-from tools.matchmaking import _ashtakoota_md
+from tools.matchmaking import _ashtakoota_md, _in_words
 
 
 def _data(rajju: dict, vedha: dict, exception: str | None = None) -> dict:
@@ -45,3 +45,18 @@ def test_the_states_are_shown_for_the_whole_api_answer_too():
     md = _ashtakoota_md({"success": True, "message": "success", "data": data})
     assert "**Rajju**: counted against the match. Rajju text." in md
     assert "**Vedha**: not present. Vedha text." in md
+
+
+def test_the_score_comes_first():
+    md = _ashtakoota_md({"success": True, "data": {**_data({}, {}), "compatibility_level": "Ordinary"}})
+    assert md.startswith("## Ashtakoota (Guna Milan)\n\n- **Score**: 15.5 of 36 (Ordinary)\n\nRajju and Vedha are")
+    assert "**Score**: 20 of 36\n" in _ashtakoota_md({"total_score": 20})
+    assert "**Score**" not in _ashtakoota_md({"total_score": None}) + _ashtakoota_md({"message": "x"})
+
+
+def test_an_exception_is_said_in_words():
+    answer = {"rasi": {"passed": True, "exception": "friendly_sign_lords"}, "rows": [{"exception": "a_new_code"}, {"exception": None}]}
+    assert _in_words(answer) == {"rasi": {"passed": True, "exception": "the lords of the two Moon signs are friends"},
+                                 "rows": [{"exception": "a_new_code"}, {"exception": None}]}
+    md = _ashtakoota_md(_data({"present": True, "counted": False}, {}, "same_sign_lord"))
+    assert "**Exception**: both Moon signs have the same lord" in md and "same_sign_lord" not in md
