@@ -261,7 +261,9 @@ class LocationInput(BaseModel):
         default="Asia/Kolkata",
         description="IANA timezone for the location.",
     )
-    response_format: ResponseFormat = Field(default=ResponseFormat.MARKDOWN)
+    response_format: ResponseFormat = Field(
+        default=ResponseFormat.MARKDOWN, description="Answer format: readable text or structured data."
+    )
 
     @field_validator("date")
     @classmethod
@@ -288,7 +290,9 @@ class PanchangaCalendarInput(BaseModel):
         description="IANA timezone of the location, e.g. 'America/New_York'. Default: Asia/Kolkata.",
     )
     ayanamsa: AyanamsaType = Field(default=AyanamsaType.LAHIRI, description="Ayanamsa for nakshatra and yoga.")
-    response_format: ResponseFormat = Field(default=ResponseFormat.MARKDOWN)
+    response_format: ResponseFormat = Field(
+        default=ResponseFormat.MARKDOWN, description="Answer format: readable text or structured data."
+    )
 
 
 class MuhurtaActivity(str, Enum):
@@ -366,7 +370,9 @@ class MuhurtaInput(BaseModel):
         max_length=2,
         description="Up to two people; adds Tarabala and Chandrabala (Naidhana or the 8th-house Moon rule a moment out).",
     )
-    response_format: ResponseFormat = Field(default=ResponseFormat.MARKDOWN)
+    response_format: ResponseFormat = Field(
+        default=ResponseFormat.MARKDOWN, description="Answer format: readable text or structured data."
+    )
 
     def to_api_dict(self) -> dict[str, Any]:
         body: dict[str, Any] = {
@@ -416,10 +422,12 @@ class PrashnaInput(BaseModel):
         default="Asia/Kolkata",
         description="IANA timezone of date and time, e.g. 'Asia/Kolkata', 'Europe/London'. Default: Asia/Kolkata",
     )
-    lat: float = Field(..., ge=-90.0, le=90.0)
-    lon: float = Field(..., ge=-180.0, le=180.0)
-    ayanamsa: AyanamsaType = Field(default=AyanamsaType.LAHIRI)
-    response_format: ResponseFormat = Field(default=ResponseFormat.MARKDOWN)
+    lat: float = Field(..., ge=-90.0, le=90.0, description="Latitude where the question was asked, north positive.")
+    lon: float = Field(..., ge=-180.0, le=180.0, description="Longitude where the question was asked, east positive.")
+    ayanamsa: AyanamsaType = Field(default=AyanamsaType.LAHIRI, description="Ayanamsa for the chart.")
+    response_format: ResponseFormat = Field(
+        default=ResponseFormat.MARKDOWN, description="Answer format: readable text or structured data."
+    )
 
     @field_validator("date")
     @classmethod

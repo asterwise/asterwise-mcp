@@ -18,7 +18,13 @@ from pydantic import ValidationError
 import httpx
 
 from auth import extract_api_key
-from errors import AsterwiseAPIError, AsterwiseMCPError, TokenExpiredError, TokenInvalidError
+from errors import (
+    AsterwiseAPIError,
+    AsterwiseMCPError,
+    TokenExpiredError,
+    TokenInvalidError,
+    name_tools_for_routes,
+)
 from input_notes import INPUT_NOTES
 from models import ResponseFormat
 from observability import HANDLED_LOGGER_NAME, capture_tool_failure
@@ -428,7 +434,7 @@ def format_tool_result(
         if len(text) > RESULT_CHAR_BUDGET:
             text = json.dumps(cleaned, separators=(",", ":"), default=str)
         return text
-    return to_markdown(cleaned)
+    return name_tools_for_routes(to_markdown(cleaned))
 
 
 def drop_keys(obj: Any, keys: frozenset[str]) -> Any:

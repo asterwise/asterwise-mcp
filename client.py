@@ -165,7 +165,12 @@ class AsterwiseClient:
             if text:
                 detail = text[:500]
         msg = map_http_status_to_message(
-            response.status_code, detail, error_code, sky_side=sky_side, retry_after=retry_after
+            response.status_code,
+            detail,
+            error_code,
+            sky_side=sky_side,
+            retry_after=retry_after,
+            resets_at=_seconds(response.headers.get("X-RateLimit-Reset")),
         )
         raise AsterwiseAPIError(
             msg,

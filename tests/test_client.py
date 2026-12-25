@@ -77,7 +77,7 @@ class TestClientErrorMapping:
         assert "Rate limit reached" in str(exc.value)
         await client.close()
 
-    def _limit_response(self, code: str, retry_after: str | None) -> MagicMock:
+    def _limit_response(self, code: str, retry_after: str | None, reset: str | None = None) -> MagicMock:
         r = self._mock_response(429)
         r.json.return_value = {
             "success": False,
@@ -86,13 +86,26 @@ class TestClientErrorMapping:
             "retry_after": int(retry_after) if retry_after else None,
         }
         r.headers = {"Retry-After": retry_after} if retry_after else {}
+        if reset:
+            r.headers["X-RateLimit-Reset"] = reset
         return r
 
     @pytest.mark.asyncio
-    async def test_monthly_limit_is_not_retried_and_says_when_it_lifts(self, client: AsterwiseClient) -> None:
+    @pytest.mark.parametrize(
+        ("reset", "when"),
+        [
+            # Every account has its own reset day; the API sends it (seen live 2026-12-25).
+            ("1799712000", "resets on 2027-01-12 at 00:00 UTC"),
+            (None, "resets when the account's next monthly period starts"),
+            ("soon", "resets when the account's next monthly period starts"),
+        ],
+    )
+    async def test_monthly_limit_is_not_retried_and_says_when_it_lifts(
+        self, client: AsterwiseClient, reset: str | None, when: str
+    ) -> None:
         await client.open()
         mock_http = MagicMock()
-        mock_http.request = AsyncMock(return_value=self._limit_response("monthly_usage_limit_exceeded", None))
+        mock_http.request = AsyncMock(return_value=self._limit_response("monthly_usage_limit_exceeded", None, reset))
         with patch.object(client, "_client", return_value=mock_http):
             with patch("client.asyncio.sleep", new_callable=AsyncMock) as sleep:
                 with pytest.raises(AsterwiseAPIError) as exc:
@@ -101,7 +114,8 @@ class TestClientErrorMapping:
         sleep.assert_not_awaited()
         text = str(exc.value)
         assert "Monthly call limit reached (monthly_usage_limit_exceeded)" in text
-        assert "1st of next month at 00:00 UTC" in text
+        assert when in text
+        assert "1st of next month" not in text
         assert "500 call limit on the free Sandbox plan" in text
         assert exc.value.error_code == "monthly_usage_limit_exceeded"
         await client.close()

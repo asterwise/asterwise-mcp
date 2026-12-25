@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+from datetime import datetime, timezone
 from typing import Any
 
 
@@ -82,20 +84,38 @@ def details_are_sky_side(details: Any) -> bool:
 
 
 # The API refuses with 429 for limits that need different answers from the
-# caller: the monthly limit only lifts on the 1st (UTC) or with a higher plan,
+# caller: the monthly limit only lifts on the account's own reset day (the API
+# sends it in X-RateLimit-Reset) or with a higher plan,
 # while the per-minute ones lift within a minute. One "retry shortly" message
 # for all of them sent a tester round in circles for hours (2026-10-26).
 MONTHLY_LIMIT_CODE = "monthly_usage_limit_exceeded"
 
 
-def _rate_limit_message(error_code: str | None, detail: str | None, retry_after: int | None) -> str:
+def _reset_day(resets_at: int | None) -> str:
+    """The quota reset as text, from the API's epoch seconds."""
+    if resets_at:
+        try:
+            moment = datetime.fromtimestamp(resets_at, tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            pass
+        else:
+            return f"on {moment:%Y-%m-%d} at {moment:%H:%M} UTC"
+    return "when the account's next monthly period starts"
+
+
+def _rate_limit_message(
+    error_code: str | None,
+    detail: str | None,
+    retry_after: int | None,
+    resets_at: int | None = None,
+) -> str:
     wait = f"{retry_after} seconds" if retry_after and retry_after > 0 else "a minute"
     if error_code == MONTHLY_LIMIT_CODE:
         said = f" The API said: {detail.rstrip('.')}." if detail else ""
         return (
             f"Monthly call limit reached ({error_code}): this Asterwise account has used every "
-            "call its plan includes this month. Retrying will not help: the limit resets on the "
-            "1st of next month at 00:00 UTC, or sooner with a higher plan at "
+            "call its plan includes this month. Retrying will not help: the limit resets "
+            f"{_reset_day(resets_at)}, or sooner with a higher plan at "
             "https://asterwise.com/dashboard." + said
         )
     if error_code == "burst_limit_exceeded":
@@ -113,6 +133,29 @@ def _rate_limit_message(error_code: str | None, detail: str | None, retry_after:
     return f"Rate limit reached{code}. Wait {wait} before retrying." + said
 
 
+# The API writes for HTTP callers ("Use GET /v1/crystals ..."). A model calls
+# tools, so the text it reads names the tool that does the same job.
+_ROUTE_TOOLS = {
+    "/v1/crystals": "asterwise_get_crystals",
+    "/v1/tarot/cards": "asterwise_get_tarot_cards",
+    "/v1/dreams/symbols": "asterwise_get_dream_symbols",
+    "/v1/astro/matchmaking": "asterwise_get_compatibility",
+    "/v1/astro/natal": "asterwise_get_natal_chart",
+    "/v1/astro/significations": "asterwise_get_vedic_significations",
+    "/v1/western/significations": "asterwise_get_western_significations",
+}
+_ROUTE = re.compile(
+    r"(?:(?:GET|POST) )?("
+    + "|".join(re.escape(route) for route in _ROUTE_TOOLS)
+    + r")(?:\?q=…)?(?![\w/{?-])"
+)
+
+
+def name_tools_for_routes(text: str) -> str:
+    """Replace a mentioned API route with the tool that calls it."""
+    return _ROUTE.sub(lambda match: _ROUTE_TOOLS[match.group(1)], text)
+
+
 def map_http_status_to_message(
     status_code: int,
     detail: str | None,
@@ -120,8 +163,11 @@ def map_http_status_to_message(
     *,
     sky_side: bool = False,
     retry_after: int | None = None,
+    resets_at: int | None = None,
 ) -> str:
     """Map HTTP status codes to actionable messages for LLM clients."""
+    if detail:
+        detail = name_tools_for_routes(detail)
     if status_code == 401:
         return (
             "Invalid API key. Get one free at https://asterwise.com/dashboard. "
@@ -142,7 +188,7 @@ def map_http_status_to_message(
             "latitude/longitude ranges, and enum values) and retry."
         )
     if status_code == 429:
-        return _rate_limit_message(error_code, detail, retry_after)
+        return _rate_limit_message(error_code, detail, retry_after, resets_at)
     if status_code >= 500:
         return (
             "Asterwise API error. Check status at https://status.asterwise.com and retry later."
