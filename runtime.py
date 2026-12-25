@@ -19,6 +19,7 @@ import httpx
 
 from auth import extract_api_key
 from errors import AsterwiseAPIError, AsterwiseMCPError, TokenExpiredError, TokenInvalidError
+from input_notes import INPUT_NOTES
 from models import ResponseFormat
 from observability import HANDLED_LOGGER_NAME, capture_tool_failure
 
@@ -135,7 +136,7 @@ def unexpected_tool_error(tool_name: str, exc: BaseException) -> NoReturn:
 # docs exporter; the description sent to MCP clients is the compact form.
 FULL_TOOL_DESCRIPTIONS: dict[str, str] = {}
 
-_KEEP_SECTIONS = ("INPUT CONTRACT", "DO NOT CONFUSE WITH")
+_KEEP_SECTIONS = ("DO NOT CONFUSE WITH",)
 _TOOL_NAME = re.compile(r"\basterwise_[a-z0-9_]+")
 
 
@@ -159,11 +160,14 @@ def tool_doc_url(tool_name: str) -> str:
 def compact_description(tool_name: str, full: str) -> str:
     """
     Reduce a tool description to what an agent needs to choose and call the
-    tool: the lead paragraph, the input contract, the disambiguation list and
-    the related tools. The output contract, error contract, response-format
-    boilerplate and compute class move to the per-tool docs page, which the
-    description links to. The full text is retained in FULL_TOOL_DESCRIPTIONS
-    for scripts/export_tool_docs.py.
+    tool: the lead paragraph, the related tools, the input note and the
+    disambiguation list. The input contract, output contract, error contract,
+    response-format boilerplate and compute class are on the per-tool docs
+    page. The full text is retained in FULL_TOOL_DESCRIPTIONS for
+    scripts/export_tool_docs.py.
+
+    Inputs are explained once, in the note beside each parameter. What those
+    notes cannot carry is in input_notes.INPUT_NOTES.
 
     The WORKFLOW section (which tools to call before and after this one) is
     sent only as "RELATED TOOLS: <names>". Directory policies (Claude's among
@@ -186,7 +190,8 @@ def compact_description(tool_name: str, full: str) -> str:
                 kept.append("RELATED TOOLS: " + ", ".join(related) + ".")
         elif base in _KEEP_SECTIONS and body:
             kept.append(f"{title}: {body}")
-    kept.append(f"Full output and error contract: {tool_doc_url(tool_name)}")
+    if tool_name in INPUT_NOTES:
+        kept.insert(1, f"INPUT NOTE: {INPUT_NOTES[tool_name]}")
     return "\n\n".join(kept)
 
 

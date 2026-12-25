@@ -81,6 +81,7 @@ def test_no_description_contradicts_its_schema() -> None:
 
     from fastmcp import Client
 
+    from runtime import FULL_TOOL_DESCRIPTIONS
     from server import mcp
 
     async def _tools():
@@ -92,9 +93,9 @@ def test_no_description_contradicts_its_schema() -> None:
     for t in tools:
         schema = t.inputSchema or {}
         required = set(schema.get("required") or ())
-        contract = ""
-        if t.description and "INPUT CONTRACT:" in t.description:
-            contract = t.description.split("INPUT CONTRACT:")[1].split("DO NOT CONFUSE")[0]
+        # The contract is on the docs page; clients get the parameter notes.
+        contract = FULL_TOOL_DESCRIPTIONS[t.name].partition("SECTION: INPUT CONTRACT")[2].split("SECTION: ")[0]
+        assert contract.strip(), t.name
         for name, prop in (schema.get("properties") or {}).items():
             text = str((prop or {}).get("description") or "")
             if name in required and _re.search(

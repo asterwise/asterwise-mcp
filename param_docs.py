@@ -27,8 +27,7 @@ _DATE = "Date in YYYY-MM-DD format."
 
 PARAM_DESCRIPTIONS: dict[str, str] = {
     "response_format": (
-        "Output format: 'markdown' (default) for a readable report, "
-        "or 'json' for the raw structured payload."
+        "Answer format: readable text or structured data."
     ),
     "date": _DATE,
     "target_date": _DATE,
@@ -42,8 +41,8 @@ PARAM_DESCRIPTIONS: dict[str, str] = {
     "month": "Month number 1-12.",
     "day": "Day of the month 1-31.",
     "planet": "Planet name in English, e.g. 'Jupiter', 'Saturn', 'Rahu'.",
-    "allow_reversed": "Whether cards may be drawn reversed (upside down).",
-    "question": "The question being asked; it shapes the reading's interpretation.",
+    "allow_reversed": "Whether cards may be drawn reversed (upside down), half of the time.",
+    "question": "The question being asked, up to 500 characters. It is repeated in the answer and does not change the cards.",
     "levels": (
         "Depth of the dasha tree: 1 returns major periods only, each extra "
         "level adds the next sub-period layer."
@@ -60,7 +59,10 @@ PARAM_DESCRIPTIONS: dict[str, str] = {
     "period": "Horoscope period: daily, weekly, monthly or yearly.",
     "include_interpretation": "Include a written interpretation alongside the chart data.",
     "chart_type": "Divisional chart to return, D1 to D60. Omit to return all 16 charts.",
-    "nakshatra_name": "Nakshatra name, e.g. 'Rohini' or 'Uttara Phalguni'.",
+    "nakshatra_name": (
+        "Nakshatra name, e.g. 'Rohini'. Common spellings match ('Aswini', 'Moola', "
+        "'uttarashadha'); an unknown name returns the 27 valid ones."
+    ),
     "house_number": "House number 1-12. Omit to cover all twelve houses.",
     "activity": (
         "Activity to find an auspicious time for, e.g. 'marriage', 'travel', "
@@ -72,47 +74,50 @@ PARAM_DESCRIPTIONS: dict[str, str] = {
     "person2_name": "Second person's full name.",
     "person2_date": "Second person's date of birth, YYYY-MM-DD.",
     "mobile_number": "Mobile number to analyse; digits only, country code optional.",
-    "vehicle_number": "Vehicle registration number, e.g. 'DL01AB1234'.",
-    "business_name": "Business or brand name to analyse.",
+    "vehicle_number": "Vehicle registration number, e.g. 'DL01AB1234'; only its digits count.",
+    "business_name": "Business or brand name to analyze; only its letters count.",
     "zodiac_sign": "Zodiac sign, e.g. 'Leo'.",
-    "chakra": "Chakra to focus on, e.g. 'heart' or 'third eye'.",
+    "chakra": "Root, Sacral, Solar Plexus, Heart, Throat, Third Eye or Crown.",
     "intention": "Purpose for the recommendation, e.g. 'protection', 'focus', 'love'.",
     "limit": "Maximum number of results to return.",
     "category": "Category to filter by. Omit to include every category.",
-    "moon_sign": "Vedic moon sign (rashi), e.g. 'Vrishabha' or 'Taurus'.",
-    "sun_sign": "Western sun sign, e.g. 'Aries'.",
+    "moon_sign": "Vedic moon sign (rashi), in Sanskrit or English, e.g. 'Vrishabha' or 'Taurus'.",
+    "sun_sign": "Western sun sign in English, e.g. 'Aries'.",
     "sign1": "First zodiac sign, e.g. 'Aries'.",
     "sign2": "Second zodiac sign, e.g. 'Libra'.",
     "suit": "Minor arcana suit: wands, cups, swords or pentacles.",
-    "count": "Number of cards to draw.",
-    "card_id": "Tarot card identifier in kebab-case, e.g. 'the-fool' or 'ace-of-wands'.",
+    "count": "Number of unique cards to draw, 1-78.",
+    "card_id": (
+        "Tarot card slug: a major card such as 'the-fool' or 'strength', or rank-of-suit "
+        "such as 'ace-of-wands', 'two-of-cups' or 'page-of-pentacles'."
+    ),
     "number": "Number to interpret.",
     "positions": (
-        "Planet positions to compare: a mapping of planet name to ecliptic "
-        "longitude in degrees (0-360)."
+        "Positions to compare, at least two: a mapping of planet name (any text) to "
+        "tropical longitude in degrees (0-360)."
     ),
 }
 
 TOOL_PARAM_DESCRIPTIONS: dict[tuple[str, str], str] = {
     ("asterwise_check_mobile_number", "name"): (
-        "Not used: the analysis depends only on the digits. Omit it; "
-        "it is accepted only so older calls keep working."
+        "Not used: the analysis depends only on the digits. "
+        "Accepted only so older calls keep working."
     ),
     ("asterwise_check_mobile_number", "date"): (
-        "Not used: the analysis depends only on the digits. Omit it; "
-        "it is accepted only so older calls keep working."
+        "Not used: the analysis depends only on the digits. "
+        "Accepted only so older calls keep working."
     ),
     ("asterwise_check_vehicle_number", "name"): (
-        "Not used: the analysis depends only on the digits. Omit it; "
-        "it is accepted only so older calls keep working."
+        "Not used: the analysis depends only on the digits. "
+        "Accepted only so older calls keep working."
     ),
     ("asterwise_check_vehicle_number", "date"): (
-        "Not used: the analysis depends only on the digits. Omit it; "
-        "it is accepted only so older calls keep working."
+        "Not used: the analysis depends only on the digits. "
+        "Accepted only so older calls keep working."
     ),
     ("asterwise_get_business_name_analysis", "date"): (
-        "Not used: the analysis depends only on the business name. Omit it; "
-        "it is accepted only so older calls keep working."
+        "Not used: the analysis depends only on the business name. "
+        "Accepted only so older calls keep working."
     ),
     ("asterwise_get_tamil_panchanga", "date"): "Date for the Tamil panchanga, YYYY-MM-DD.",
     ("asterwise_get_ayanamsha", "date"): (
@@ -132,25 +137,22 @@ TOOL_PARAM_DESCRIPTIONS: dict[tuple[str, str], str] = {
         "is in year 44. Not a calendar year."
     ),
     ("asterwise_get_varshaphal", "year"): (
-        "Varshaphal year, four digits, e.g. 2026: the solar return nearest the birthday "
-        "in that year (in UTC it can fall a day either side, or on 31 Dec for a 1 Jan "
-        "birthday). Must not be before the birth year."
+        "Calendar year of the solar return, e.g. 2026, not an age: the return nearest the "
+        "birthday in that year (in UTC up to a day either side). Not before the birth year."
     ),
     ("asterwise_get_varshaphal_saham", "year"): (
-        "Varshaphal year, four digits, e.g. 2026: the solar return nearest the birthday "
-        "in that year (in UTC it can fall a day either side, or on 31 Dec for a 1 Jan "
-        "birthday). Must not be before the birth year."
+        "Calendar year of the solar return, e.g. 2026, not an age: the return nearest the "
+        "birthday in that year (in UTC up to a day either side). Not before the birth year."
     ),
     ("asterwise_get_varshaphal_harsha_bala", "year"): (
-        "Varshaphal year, four digits, e.g. 2026: the solar return nearest the birthday "
-        "in that year (in UTC it can fall a day either side, or on 31 Dec for a 1 Jan "
-        "birthday). Must not be before the birth year."
+        "Calendar year of the solar return, e.g. 2026, not an age: the return nearest the "
+        "birthday in that year (in UTC up to a day either side). Not before the birth year."
     ),
     ("asterwise_get_angel_number_personal", "name"): (
         "Person's name, used to personalise the angel number reading."
     ),
     ("asterwise_get_western_planetary_return", "planet"): (
-        "Planet whose return to compute, e.g. 'Jupiter' or 'Saturn'."
+        "Planet whose return to compute, Sun to Pluto, e.g. 'Jupiter'."
     ),
     ("asterwise_get_crystal", "name"): (
         "Crystal slug or display name, e.g. 'amethyst', 'blue-sapphire', "
@@ -161,7 +163,7 @@ TOOL_PARAM_DESCRIPTIONS: dict[tuple[str, str], str] = {
         "e.g. 'snake', 'Snakes', 'cobra', 'teeth falling out'."
     ),
     ("asterwise_get_crystal_by_planet", "planet"): (
-        "Planet to find crystals for, e.g. 'Venus' or 'Saturn'."
+        "Planet to find crystals for: Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu or Ketu."
     ),
     ("asterwise_get_number_meaning", "number"): (
         "Number to interpret: 1-9, or a master number 11, 22 or 33."
@@ -211,7 +213,7 @@ TOOL_PARAM_DESCRIPTIONS: dict[tuple[str, str], str] = {
     ),
     ("asterwise_check_mobile_number", "country"): (
         "Country of the number as ISO 3166 alpha-2, e.g. 'IN', 'US', 'CN'. Used only "
-        "when the number has no '+'/'00' prefix: it is then read as dialled in that "
+        "when the number has no '+'/'00' prefix: it is then read as dialed in that "
         "country and the country code is left out of the sum."
     ),
     ("asterwise_get_tarot_card_of_the_day", "timezone"): (
@@ -260,16 +262,16 @@ for _tool in (
 # "today" there is the UTC date.
 TOOL_PARAM_DESCRIPTIONS.update({
     ("asterwise_get_numerology_compatibility", "person1_name"): (
-        "Not used: compatibility depends only on the two birth dates. Omit it; "
-        "it is accepted only so older calls keep working."
+        "Not used: compatibility depends only on the two birth dates. "
+        "Accepted only so older calls keep working."
     ),
     ("asterwise_get_numerology_compatibility", "person2_name"): (
-        "Not used: compatibility depends only on the two birth dates. Omit it; "
-        "it is accepted only so older calls keep working."
+        "Not used: compatibility depends only on the two birth dates. "
+        "Accepted only so older calls keep working."
     ),
     ("asterwise_get_personal_year", "name"): (
-        "Not used: the personal year depends only on the birth date. Omit it; "
-        "it is accepted only so older calls keep working."
+        "Not used: the personal year depends only on the birth date. "
+        "Accepted only so older calls keep working."
     ),
     ("asterwise_get_personal_cycles", "year"): (
         "Four-digit target year, e.g. 2026. Defaults to the current year (UTC)."
@@ -308,6 +310,32 @@ TOOL_PARAM_DESCRIPTIONS.update({
     ),
     ("asterwise_get_western_transits_monthly", "start_date"): (
         "First day of the 30-day window, YYYY-MM-DD. Defaults to today (UTC)."
+    ),
+})
+
+
+# Facts that only the longer text used to carry (2026-12-25).
+_ONE_PLANET = (
+    "Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu or Ketu. Omit for all nine."
+)
+for _tool in ("asterwise_get_planet_nature", "asterwise_get_puja_suggestions", "asterwise_get_rudraksha"):
+    TOOL_PARAM_DESCRIPTIONS[(_tool, "planet")] = _ONE_PLANET
+for _tool in (
+    "asterwise_get_numerology_profile", "asterwise_get_chaldean_numerology", "asterwise_get_lo_shu_grid",
+    "asterwise_get_name_correction", "asterwise_get_lucky_numbers", "asterwise_get_personal_year",
+    "asterwise_get_maturity_number", "asterwise_get_personal_cycles", "asterwise_get_angel_number_personal",
+):
+    TOOL_PARAM_DESCRIPTIONS[(_tool, "date")] = "Birth date, YYYY-MM-DD."
+TOOL_PARAM_DESCRIPTIONS.update({
+    ("asterwise_get_dasha_transits", "target_date"): "Date to read, YYYY-MM-DD. Defaults to today.",
+    ("asterwise_get_western_profections", "target_date"): (
+        "Date to profect to, YYYY-MM-DD. Defaults to today (UTC)."
+    ),
+    ("asterwise_get_western_solar_return", "year"): "Calendar year of the return, e.g. 2026, not an age.",
+    ("asterwise_get_biorhythm", "days"): "Number of consecutive days, 1-90, starting from the target date.",
+    ("asterwise_get_crystal_recommendations", "limit"): "Most results to return, up to 20.",
+    ("asterwise_get_tarot_card_of_the_day", "allow_reversed"): (
+        "Whether the day's card may be reversed. That, too, is fixed for the date."
     ),
 })
 
