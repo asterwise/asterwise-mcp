@@ -32,11 +32,11 @@ If Claude says that the Asterwise tools are missing, connect Asterwise again in 
 
 ## Your data
 
-- When you ask for a reading, Claude sends only what the calculation needs to `https://mcp.asterwise.com/mcp`: the birth date, the birth time, and the place with its coordinates and time zone. Panchang and muhurta need the place and the date.
+- When you ask for a reading, Claude sends only what the calculation needs to `https://mcp.asterwise.com/mcp`: the birth date, the birth time, and the place with its coordinates and time zone. Panchang needs the place and the date. A muhurta search needs the place, the dates and the event, and the birth details of one or two people if you want the time to suit them.
 - Matching needs these details for both people. Please make sure that the other person agrees.
 - Other tools need other details: a name, mobile number, vehicle number or business name for numerology, your question for tarot, or the text of a dream.
 - The plugin has no scripts, stores nothing itself and connects to no other service.
-- Asterwise does not write these details to its database. It can keep a result for up to 30 days, so that it can answer the same request faster. Full details: https://asterwise.com/privacy/
+- Asterwise does not write these details to its database. It can keep a result for up to 30 days, so that it can answer the same request faster. It also logs which calls your account made and when, without these details. Full details: https://asterwise.com/privacy/
 
 ## Good to know
 

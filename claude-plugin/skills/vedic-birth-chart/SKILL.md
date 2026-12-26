@@ -1,13 +1,13 @@
 ---
 name: vedic-birth-chart
-description: Read one person's Vedic (Indian) birth chart with Asterwise. Use when the user asks for a kundli, kundali or janam patri (कुंडली), their lagna, rashi, nakshatra or current dasha, Sade Sati, Mangal dosha or another dosha in their own chart, yogas, how the planets affect them now by Vedic astrology, or a rashifal (Moon sign horoscope).
+description: Read one person's Vedic (Indian) birth chart with Asterwise. Use when the user asks for a kundli, kundali or janam patri (कुंडली), a birth chart without saying which kind, their lagna, rashi, nakshatra or current dasha, Sade Sati, whether they are manglik or have another dosha, yogas, how the planets affect them now or in the coming year by Vedic astrology, or a rashifal (Moon sign horoscope).
 ---
 
 # Vedic birth chart
 
 Calculate with the Asterwise tools, then explain the result in plain words. Never work out a chart, a dasha date or a dosha from memory.
 
-If the Asterwise tools are not available, do not answer from memory. Ask the user to connect Asterwise and sign in: under Connectors on this plugin's page, or with `/mcp` in Claude Code. Continue when the tools are there.
+If the Asterwise tools are not available, do not work out charts, points, dates or times from memory. You can still explain what a term means. For a calculation, ask the user to connect Asterwise and sign in: under Connectors on this plugin's page, or with `/mcp` in Claude Code. Continue when the tools are there.
 
 Vedic and Western astrology use different zodiacs. If the user says only "birth chart" or "horoscope" and it is not clear which one they want, ask.
 
@@ -17,12 +17,12 @@ You need the date, the time and the place of birth. A rashifal needs only the Mo
 
 - Ask for everything that is missing in one short message. Do not ask again for what the user already gave.
 - If a date can be read two ways, such as 04/05/1992, ask which is the day and which is the month.
-- Use `asterwise_geocode` to turn the place into `lat`, `lon` and `timezone`, and always pass all three. For almost every city it also lists smaller places with the same name. Take the city that the user plainly means, and name it with its state or country in your answer, for example "Jaipur, Rajasthan", so that they can correct it. Ask only when more than one could be meant.
+- Use `asterwise_geocode` to turn the place into `lat`, `lon` and `timezone`, and always pass all three. If it lists several places, take the one that the user plainly means, and name it with its state or country in your answer, for example "Jaipur, Rajasthan", so that they can correct it. Ask only when more than one could be meant.
 - Leave out `person_name`. It is not needed.
 
 If the birth time is not known:
 
-- Leave `time` out. Never pass 00:00 or a guess.
+- Leave `time` out. Never pass 00:00 or a guess. The one exception is a question about Sade Sati, the Moon sign or the nakshatra. Run the tool twice, once with 00:01 and once with 23:59. These are only the two ends of the day, so never call one of them the birth time. If both give the same answer, it holds for the whole day. If not, begin with what is true in both, then give both.
 - Say plainly that the lagna and the houses cannot be known, that the Moon sign and the nakshatra could differ because the Moon moves during the day, and that dasha dates can be wrong by years. If a dosha is marked as needing the birth time, say that it cannot be checked.
 - `asterwise_get_gochar`, `asterwise_get_varshaphal` and `asterwise_get_remedies` do not work without a birth time. If the user asks for one of them, say so, and offer the birth chart or Sade Sati with the same caution.
 - If the user knows only a rough time, use it. Say that the lagna changes about every two hours, and do not rest the answer on the lagna, the houses or exact dasha dates.
@@ -37,7 +37,7 @@ Tool calls count toward the user's Asterwise plan.
 | The period they are in now | `asterwise_get_dasha` with today as `from_date` and a day three years ahead as `to_date`, so that you also see what comes next |
 | Mangal dosha, Kaal Sarp or another dosha | `asterwise_get_doshas` |
 | Yogas | `asterwise_get_yogas` |
-| How the planets affect them now | `asterwise_get_gochar` with the user's date today as `target_date` |
+| How the planets affect them now | `asterwise_get_gochar` with the user's date today as `target_date`. It shows one day. The Moon changes sign every two or three days, so for a week or a month rest the answer on the other planets |
 | Sade Sati | `asterwise_check_sade_sati` |
 | The coming year | `asterwise_get_varshaphal`. `year` is the year of the birthday that starts the period |
 | Traditional remedies | `asterwise_get_remedies` |
@@ -56,7 +56,6 @@ For "make my kundli", get the birth chart, and the current dasha if the birth ti
 - Offer remedies only when the user asks. Never say that something bad will happen without them, and never push a purchase.
 - A rashifal is a general text for everyone with that Moon sign, and it is written by AI. Say so in one short line.
 - Never change a result, but write it for people: dates with the month in words, times with am or pm, and no long decimals. Dasha dates come as day/month/year. For a planet, give the sign, and the degree inside the sign only if the user asks.
-- If the tools do not answer something, say so.
 - Answer in the user's language and script. If they write Hindi in English letters, answer the same way. In Hindi, use plain spoken Hindi with "आप" (the polite "you").
 - Keep the first answer short enough to read on a phone, about 150 words. Offer more instead of adding it. Say once, in one short line, that this is traditional guidance.
 

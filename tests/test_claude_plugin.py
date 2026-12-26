@@ -135,11 +135,63 @@ async def test_skill_names_only_real_tools_and_arguments(
                 continue
             argument, _, value = word.partition(": ")
             assert argument in allowed, f"unknown argument `{argument}` in: {line}"
-            if value:
+            if value and allowed[argument]:
                 values = json.loads(value) if value.startswith("[") else [value]
                 assert set(values) <= set(allowed[argument]), (
                     f"value not in the schema: {line}"
                 )
+
+
+def test_matching_keeps_the_groom_first() -> None:
+    text = (PLUGIN / "skills" / "kundli-matching" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    assert "Pass the groom as `person1` and the bride as `person2`" in text
+
+
+async def test_muhurta_events_are_the_ones_the_tool_knows(
+    tools: dict[str, dict[str, list[str]]],
+) -> None:
+    words = {
+        "marriage": "marriage",
+        "griha_pravesh": "griha pravesh",
+        "business": "business",
+        "travel": "travel",
+        "naming_ceremony": "naming",
+        "vehicle_purchase": "buying a vehicle",
+        "property_purchase": "property",
+        "mundan": "mundan",
+        "annaprashan": "annaprashan",
+        "upanayana": "upanayana",
+        "vidyarambha": "vidyarambha",
+    }
+    assert set(words) == set(tools["asterwise_get_muhurta"]["activity"])
+    text = (PLUGIN / "skills" / "panchang-and-muhurta" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    listed = re.search(r"knows these events: ([^.]+)\.", text)
+    assert listed and [part for part in re.split(r", | and ", listed.group(1))] == [
+        "marriage", "griha pravesh", "business", "travel", "naming", "buying a vehicle or property",
+        "mundan", "annaprashan", "upanayana", "vidyarambha",
+    ]  # fmt: skip
+    assert all(word in listed.group(1) for word in words.values())
+
+
+async def test_the_tools_said_to_need_a_birth_time_do() -> None:
+    text = (PLUGIN / "skills" / "vedic-birth-chart" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    line = next(
+        line for line in text.splitlines() if "do not work without a birth time" in line
+    )
+    async with Client(mcp) as client:
+        needs_time = {
+            tool.name
+            for tool in await client.list_tools()
+            if "time"
+            in tool.inputSchema["properties"].get("birth", {}).get("required", [])
+        }
+    assert set(TOOL_NAME.findall(line)) == set(TOOL_NAME.findall(text)) & needs_time
 
 
 async def test_readme_is_a_listing_page(tools: dict[str, dict[str, list[str]]]) -> None:
