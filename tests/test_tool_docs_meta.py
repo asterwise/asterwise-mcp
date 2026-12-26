@@ -37,6 +37,14 @@ def test_description_is_whole_sentences_within_bounds(name):
     assert not text.endswith("…"), text
 
 
+def test_search_descriptions_name_real_tools_and_fit():
+    texts = exporter.SEO_DESCRIPTIONS
+    assert set(texts) <= set(TOOLS)
+    assert len(set(texts.values())) == len(texts)
+    for name, text in texts.items():
+        assert exporter.META_DESCRIPTION_MIN <= len(text) <= exporter.META_DESCRIPTION_MAX, name
+
+
 @pytest.mark.parametrize("name", TOOLS)
 def test_title_fits(name):
     from server import mcp
