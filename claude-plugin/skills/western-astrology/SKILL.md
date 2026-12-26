@@ -27,7 +27,7 @@ Tool calls count toward the user's Asterwise plan.
 | The user asks about | Tool |
 | - | - |
 | The birth chart, rising sign, houses, aspects | `asterwise_get_western_natal` |
-| Current transits to their chart | `asterwise_get_western_transits_daily` with the user's date today as `start_date` |
+| Current transits to their chart | `asterwise_get_western_transits_daily` with the user's date today as `start_date`. Its exact times are in UTC. Turn them into the user's local time before you give a date or a time |
 | Two people | `asterwise_get_western_synastry` |
 | Two Sun signs | `asterwise_get_western_zodiac_compatibility` |
 | A Sun sign horoscope | `asterwise_get_western_horoscope` |

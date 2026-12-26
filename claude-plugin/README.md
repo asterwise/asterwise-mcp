@@ -15,7 +15,7 @@ Ask Claude for a kundli (Vedic birth chart), a kundli match for marriage, today'
 
 **Four skills** that show Claude how to ask for the right birth details, choose the right calculation and explain the result clearly:
 
-- **Vedic birth chart:** kundli, lagna, rashi, nakshatra, dasha, doshas, yogas, transits, Sade Sati, and Moon sign horoscopes (general texts written by AI).
+- **Vedic birth chart:** kundli, lagna (rising sign), rashi (Moon sign), nakshatra (the Moon's star group), dasha (planetary periods), doshas and yogas (traditional chart patterns), transits, Sade Sati (a Saturn period), and Moon sign horoscopes (general texts written by AI).
 - **Kundli matching:** the 36 points of Ashtakoota, and the Tamil and South Indian checks.
 - **Panchang and muhurta:** tithi, Rahu Kaal, choghadiya, festival dates and good times for an event.
 - **Western astrology:** birth chart, transits, synastry, and Sun sign horoscopes (general texts written by AI).
@@ -36,7 +36,7 @@ If Claude says that the Asterwise tools are missing, connect Asterwise again in 
 - Matching needs these details for both people. Please make sure that the other person agrees.
 - Other tools need other details: a name, mobile number, vehicle number or business name for numerology, your question for tarot, or the text of a dream.
 - The plugin has no scripts, stores nothing itself and connects to no other service.
-- Asterwise does not write these details to its database. It can keep a result for up to 30 days, so that it can answer the same request faster. It also logs which calls your account made and when, without these details. Full details: https://asterwise.com/privacy/
+- Asterwise does not write these details to its database. It can keep a result, which can include the birth date and time, for up to 30 days, so that it can answer the same request faster. It also logs which calls your account made and when, without these details. Full details: https://asterwise.com/privacy/
 
 ## Good to know
 
