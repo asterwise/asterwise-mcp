@@ -1,0 +1,20 @@
+{
+  "name": "asterwise",
+  "displayName": "Asterwise: Vedic & Western Astrology",
+  "version": "1.0.0",
+  "description": "Kundli (Vedic birth chart), kundli matching, panchang, muhurta and Western astrology. Asterwise calculates the charts and times from the details you give, and Claude explains them in plain words. Needs an Asterwise account; a free plan is available.",
+  "author": {
+    "name": "Asterwise Labs Private Limited",
+    "email": "support@asterwise.com",
+    "url": "https://asterwise.com"
+  },
+  "homepage": "https://asterwise.com/mcp/",
+  "repository": "https://github.com/asterwise/asterwise-mcp",
+  "license": "MIT",
+  "keywords": ["astrology", "vedic-astrology", "kundli", "birth-chart", "kundli-matching", "panchang", "muhurta", "horoscope"],
+  "icon": "./logo.png",
+  "documentationUrl": "https://docs.asterwise.com/guides/mcp-setup/",
+  "supportUrl": "https://asterwise.com/contact/",
+  "privacyPolicyUrl": "https://asterwise.com/privacy/",
+  "termsOfServiceUrl": "https://asterwise.com/terms/"
+}
