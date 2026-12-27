@@ -12,7 +12,7 @@
   "repository": "https://github.com/asterwise/asterwise-mcp",
   "license": "MIT",
   "keywords": ["astrology", "vedic-astrology", "kundli", "birth-chart", "kundli-matching", "panchang", "muhurta", "horoscope"],
-  "icon": "./logo.png",
+  "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://docs.asterwise.com/guides/mcp-setup/",
   "supportUrl": "https://asterwise.com/contact/",
   "privacyPolicyUrl": "https://asterwise.com/privacy/",
