@@ -1,6 +1,6 @@
 ---
 name: western-astrology
-description: Read a Western (tropical) astrology chart with Asterwise. Use when the user asks for a Western birth chart or natal chart, their rising sign, houses or aspects, transits to their birth chart, synastry between two people, whether two Sun signs go well together, or a Sun sign horoscope such as Leo today.
+description: Read a Western (tropical) birth chart and rising sign, or compare two people's Western charts. Use when the user asks for a Western birth chart or natal chart, their rising sign, houses or aspects, transits to their birth chart, synastry between two people, whether two Sun signs go well together, or a Sun sign horoscope such as Leo today. Uses Asterwise.
 ---
 
 # Western astrology
