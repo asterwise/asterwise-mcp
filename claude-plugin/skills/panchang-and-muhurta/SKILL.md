@@ -1,6 +1,6 @@
 ---
 name: panchang-and-muhurta
-description: Give the Hindu panchang (पंचांग), Rahu Kaal, festival dates and good times for a city. Use when the user asks about the Hindu calendar, today's tithi or nakshatra, Rahu Kaal or Rahu Kalam (राहु काल), choghadiya, the date of a Hindu festival, vrat or eclipse, or an auspicious date or shubh muhurat (शुभ मुहूर्त) for a wedding, griha pravesh, naming, a vehicle, travel or a business. Calculated with Asterwise.
+description: Give the Hindu panchang (पंचांग), Rahu Kaal, festival dates and good times for a city. Use when the user asks about the Hindu calendar, today's tithi or nakshatra, Rahu Kaal or Rahu Kalam (राहु काल), choghadiya, the date of a Hindu festival, vrat or eclipse, or an auspicious date or shubh muhurat (शुभ मुहूर्त) for a wedding, griha pravesh, naming, a vehicle, travel or a business. Uses Asterwise.
 ---
 
 # Panchang and muhurta

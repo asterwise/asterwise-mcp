@@ -1,6 +1,6 @@
 ---
 name: kundli-matching
-description: Match two people's kundlis for marriage and explain the points and any doshas between them. Use when the user asks for kundli or kundali milan, guna milan (कुंडली मिलान, गुण मिलान), Ashtakoota points out of 36, Mangal or Nadi dosha between two people, Tamil porutham, or South Indian horoscope matching. Calculated with Asterwise.
+description: Match two people's kundlis for marriage and explain the points and any doshas between them. Use when the user asks for kundli or kundali milan, guna milan (कुंडली मिलान, गुण मिलान), Ashtakoota points out of 36, Mangal or Nadi dosha between two people, Tamil porutham, or South Indian horoscope matching. Uses Asterwise.
 ---
 
 # Kundli matching

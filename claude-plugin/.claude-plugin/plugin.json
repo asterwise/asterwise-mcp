@@ -2,7 +2,7 @@
   "name": "asterwise",
   "displayName": "Asterwise Astrology",
   "version": "1.0.1",
-  "description": "Vedic and Western astrology in Claude: your birth chart (kundli), kundli matching for marriage, today's panchang, Rahu Kaal and muhurta (good dates and times). Asterwise does the calculations and Claude explains them in plain words. Needs an Asterwise account; a free plan is available.",
+  "description": "Vedic and Western astrology in Claude: your birth chart (kundli), kundli matching for marriage, today's panchang (Hindu calendar), Rahu Kaal and muhurta (good dates and times). Asterwise does the calculations and Claude explains them in plain words. Needs an Asterwise account; a free plan is available.",
   "author": {
     "name": "Asterwise Labs Private Limited",
     "email": "support@asterwise.com",
@@ -11,7 +11,7 @@
   "homepage": "https://asterwise.com/mcp/",
   "repository": "https://github.com/asterwise/asterwise-mcp",
   "license": "MIT",
-  "keywords": ["astrology", "vedic-astrology", "kundli", "birth-chart", "kundli-matching", "panchang", "muhurta", "horoscope"],
+  "keywords": ["astrology", "vedic-astrology", "western-astrology", "kundli", "birth-chart", "kundli-matching", "panchang", "muhurta", "horoscope"],
   "icon": "./.claude-plugin/icon.png",
   "documentationUrl": "https://docs.asterwise.com/guides/mcp-setup/",
   "supportUrl": "https://asterwise.com/contact/",
