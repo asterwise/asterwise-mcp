@@ -32,6 +32,7 @@ pytest.ini
 key.pem
 
 # Not needed at runtime
+claude-plugin
 tests
 docs
 _docs

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "asterwise": {
+      "type": "http",
+      "url": "https://mcp.asterwise.com/mcp"
+    }
+  }
+}
