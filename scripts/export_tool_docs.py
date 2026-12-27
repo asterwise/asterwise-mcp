@@ -131,14 +131,42 @@ def meta_description(lead: str) -> str:
     return text
 
 
+# Search descriptions for tools whose own first sentence is short (under 70
+# characters) or the same as the API page's. Only the docs page's
+# <meta name="description"> uses them; the tool text clients see is unchanged.
+SEO_DESCRIPTIONS = {
+    "asterwise_get_angel_number": "MCP tool that looks up an angel number such as 111, 1212 or 1234 and returns its theme, message, guidance and the life areas it relates to.",
+    "asterwise_get_crystal": "MCP tool that looks up one crystal by name, such as amethyst, with its Vedic and Western planets, healing properties and any safety caution.",
+    "asterwise_get_crystals": "MCP tool that lists all 54 crystals from A to Z, each with its chakras, element, zodiac signs, Vedic and Western planets and any safety caution.",
+    "asterwise_get_panchanga_calendar": "MCP tool for a month of Panchanga at one place: each day's tithi, nakshatra, yoga, karana and Rahu Kaal, with sunrise, sunset, moonrise and moonset.",
+    "asterwise_get_rudraksha": "MCP tool that gives the Rudraksha bead for one planet or all nine, with its mukhi, deity, beej mantra, metal, wearing day and how to wear it.",
+    "asterwise_get_tarot_cards": "MCP tool that returns the full 78-card tarot deck, with upright and reversed meanings, keywords, element and a yes, no or maybe for each card.",
+    "asterwise_get_tarot_celtic_cross": "MCP tool that draws a ten-card Celtic Cross spread, with or without a question, and explains what each of the ten positions stands for.",
+    "asterwise_get_western_compatibility": "MCP tool that scores two Western birth charts from 0 to 100, with separate element and aspect scores and a Sun, Moon and rising sign comparison.",
+    "asterwise_get_western_moon_phase": "MCP tool that gives the Moon's phase on any date from 1800 to 2399: phase name, illumination, age in days and when the next main phase falls.",
+    "asterwise_get_western_natal": "MCP tool that casts a Western birth chart: 10 planets by sign and house, aspects, dignities and the balance of elements, modalities and hemispheres.",
+    "asterwise_get_western_planetary_return": "MCP tool that finds when a planet next returns to its birth position, such as a Saturn or Jupiter return, and gives the chart for that moment.",
+    "asterwise_get_western_secondary_progressions": "MCP tool that progresses a birth chart by one day for each year of life, and returns the 10 progressed planets, Ascendant, MC and solar arc.",
+    "asterwise_get_western_transits_daily": "MCP tool that compares one day's planets with a Western birth chart: the natal house each planet passes through and its aspects to natal planets.",
+    "asterwise_get_yogas": "MCP tool that finds the classical yogas in a Vedic birth chart, each with its category, how it forms, the texts it comes from and a short summary.",
+}
+
+
+def page_title(title: str) -> str:
+    """The page's <title> and heading. It names the MCP tool because the API
+    reference has a page for the same topic; the sidebar keeps the short title."""
+    return f"{title}: MCP Tool"
+
+
 def render_page(tool: dict, full: str) -> str:
     lead, sections = split_sections(full)
     slug = slug_for(tool["name"])
     out = [
         "---",
         f"id: {slug}",
-        f"title: {json.dumps(tool['title'] or tool['name'])}",
-        f"description: {json.dumps(meta_description(lead))}",
+        f"title: {json.dumps(page_title(tool['title'] or tool['name']))}",
+        f"sidebar_label: {json.dumps(tool['title'] or tool['name'])}",
+        f"description: {json.dumps(SEO_DESCRIPTIONS.get(tool["name"]) or meta_description(lead))}",
         "hide_table_of_contents: false",
         "---",
         "",
