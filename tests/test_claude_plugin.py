@@ -99,7 +99,7 @@ def test_folder_holds_only_the_files_we_publish() -> None:
         ".mcp.json",
         "LICENSE",
         "README.md",
-        "logo.png",
+        ".claude-plugin/icon.png",
     }
 
 
