@@ -1,0 +1,207 @@
+{
+ "success": true,
+ "message": "success",
+ "data": {
+  "birth_date": "1990-05-05",
+  "grid": [
+   [
+    0,
+    2,
+    0
+   ],
+   [
+    0,
+    2,
+    0
+   ],
+   [
+    0,
+    1,
+    0
+   ]
+  ],
+  "present_numbers": [
+   1,
+   5,
+   9
+  ],
+  "missing_numbers": [
+   2,
+   3,
+   4,
+   6,
+   7,
+   8
+  ],
+  "repeated_numbers": [
+   5,
+   9
+  ],
+  "plane_analysis": {
+   "mental_plane": {
+    "numbers": [
+     4,
+     9,
+     2
+    ],
+    "description": "Top row 4-9-2: thinking, planning and memory",
+    "complete": false
+   },
+   "emotional_plane": {
+    "numbers": [
+     3,
+     5,
+     7
+    ],
+    "description": "Middle row 3-5-7: feelings, sensitivity and inner balance",
+    "complete": false
+   },
+   "practical_plane": {
+    "numbers": [
+     8,
+     1,
+     6
+    ],
+    "description": "Bottom row 8-1-6: practical, material and physical life",
+    "complete": false
+   },
+   "thought_plane": {
+    "numbers": [
+     4,
+     3,
+     8
+    ],
+    "description": "Left column 4-3-8: ideas and the planning of action",
+    "complete": false
+   },
+   "will_plane": {
+    "numbers": [
+     9,
+     5,
+     1
+    ],
+    "description": "Center column 9-5-1: willpower and determination",
+    "complete": true
+   },
+   "action_plane": {
+    "numbers": [
+     2,
+     7,
+     6
+    ],
+    "description": "Right column 2-7-6: carrying plans into action",
+    "complete": false
+   },
+   "diagonal_4_5_6": {
+    "numbers": [
+     4,
+     5,
+     6
+    ],
+    "description": "Diagonal 4-5-6 (top-left to bottom-right)",
+    "complete": false
+   },
+   "diagonal_2_5_8": {
+    "numbers": [
+     2,
+     5,
+     8
+    ],
+    "description": "Diagonal 2-5-8 (top-right to bottom-left)",
+    "complete": false
+   },
+   "golden_yod": {
+    "numbers": [
+     3,
+     5,
+     7
+    ],
+    "description": "Deprecated: same line as the emotional plane (middle row 3-5-7), not a diagonal. Use emotional_plane.",
+    "complete": false
+   },
+   "silver_yod": {
+    "numbers": [
+     1,
+     5,
+     9
+    ],
+    "description": "Deprecated: same line as the will plane (center column 9-5-1), not a diagonal. Use will_plane.",
+    "complete": true
+   }
+  },
+  "number_analysis": {
+   "1": {
+    "count": 1,
+    "plane": "mental",
+    "lo_shu_plane": "practical",
+    "trait": "Communication & confidence",
+    "status": "present",
+    "note": "Communication & confidence"
+   },
+   "2": {
+    "count": 0,
+    "plane": "mental",
+    "lo_shu_plane": "mental",
+    "trait": "Intuition & sensitivity",
+    "status": "missing",
+    "note": "Difficulty trusting intuition."
+   },
+   "3": {
+    "count": 0,
+    "plane": "mental",
+    "lo_shu_plane": "emotional",
+    "trait": "Memory & intellect",
+    "status": "missing",
+    "note": "Memory issues; mental blocks."
+   },
+   "4": {
+    "count": 0,
+    "plane": "physical",
+    "lo_shu_plane": "mental",
+    "trait": "Practicality & hard work",
+    "status": "missing",
+    "note": "Lack of patience; avoids manual work."
+   },
+   "5": {
+    "count": 2,
+    "plane": "physical",
+    "lo_shu_plane": "emotional",
+    "trait": "Emotional balance (center)",
+    "status": "strong",
+    "note": "Emotionally balanced and adaptable."
+   },
+   "6": {
+    "count": 0,
+    "plane": "physical",
+    "lo_shu_plane": "practical",
+    "trait": "Creativity & vision",
+    "status": "missing",
+    "note": "Difficulty visualizing goals."
+   },
+   "7": {
+    "count": 0,
+    "plane": "spiritual",
+    "lo_shu_plane": "emotional",
+    "trait": "Sacrifice & learning",
+    "status": "missing",
+    "note": "Fear of loss; attachment issues."
+   },
+   "8": {
+    "count": 0,
+    "plane": "spiritual",
+    "lo_shu_plane": "practical",
+    "trait": "Wisdom & organization",
+    "status": "missing",
+    "note": "Disorganized; lack of wisdom."
+   },
+   "9": {
+    "count": 2,
+    "plane": "spiritual",
+    "lo_shu_plane": "mental",
+    "trait": "Ambition & idealism",
+    "status": "strong",
+    "note": "Highly ambitious and idealistic."
+   }
+  }
+ }
+}

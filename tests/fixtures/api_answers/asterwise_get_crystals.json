@@ -1,0 +1,163 @@
+{
+ "success": true,
+ "message": "success",
+ "data": {
+  "total": 54,
+  "crystals": [
+   {
+    "slug": "amazonite",
+    "name": "Amazonite",
+    "colors": [
+     "blue-green",
+     "turquoise-green"
+    ],
+    "hardness_mohs": 6.5,
+    "chakras": [
+     "Heart",
+     "Throat"
+    ],
+    "chakra_ids": [
+     "heart",
+     "throat"
+    ],
+    "element": "Earth",
+    "element_id": "earth",
+    "zodiac_signs": [
+     "Virgo",
+     "Aquarius"
+    ],
+    "zodiac_sign_ids": [
+     "virgo",
+     "aquarius"
+    ],
+    "vedic_planet": null,
+    "vedic_correspondence": "none_classical",
+    "western_planet": "Uranus",
+    "western_planet_id": "uranus",
+    "keywords": [
+     "authentic expression",
+     "harmony",
+     "truth",
+     "nervous system",
+     "self-discovery"
+    ],
+    "healing_physical": "Harmonizes the nervous system and supports musculoskeletal health.",
+    "healing_emotional": "Bridges the heart and throat for authentic self-expression free from judgment.",
+    "healing_spiritual": "Balances masculine and feminine energies. No classical Vedic planetary assignment.",
+    "description": "Green feldspar named after the Amazon River. Bridges Heart and Throat chakras for harmonious authentic expression.",
+    "origins": [
+     "Brazil",
+     "Russia",
+     "USA",
+     "Madagascar"
+    ],
+    "affirmation": "I speak my truth with a heart full of compassion.",
+    "caution": null,
+    "health_note": "As per traditional belief."
+   },
+   {
+    "slug": "amethyst",
+    "name": "Amethyst",
+    "colors": [
+     "purple",
+     "violet"
+    ],
+    "hardness_mohs": 7.0,
+    "chakras": [
+     "Third Eye",
+     "Crown"
+    ],
+    "chakra_ids": [
+     "third_eye",
+     "crown"
+    ],
+    "element": "Air",
+    "element_id": "air",
+    "zodiac_signs": [
+     "Aquarius",
+     "Pisces"
+    ],
+    "zodiac_sign_ids": [
+     "aquarius",
+     "pisces"
+    ],
+    "vedic_planet": "Saturn",
+    "vedic_planet_id": "saturn",
+    "vedic_correspondence": "uparatna",
+    "western_planet": "Jupiter",
+    "western_planet_id": "jupiter",
+    "keywords": [
+     "protection",
+     "intuition",
+     "clarity",
+     "spiritual awareness",
+     "calm"
+    ],
+    "healing_physical": "Supports the nervous system and hormonal balance; helps with headaches and insomnia.",
+    "healing_emotional": "Calms anxiety, reduces anger, promotes emotional centering.",
+    "healing_spiritual": "Opens Third Eye, enhances intuition, supports meditation and psychic protection.",
+    "description": "A violet variety of quartz revered across cultures for spiritual protection and mental clarity. Its purple hue ranges from pale lavender to deep violet.",
+    "origins": [
+     "Brazil",
+     "Uruguay",
+     "Zambia",
+     "South Korea"
+    ],
+    "affirmation": "I trust my intuition and am protected by divine light.",
+    "caution": "In Jyotish, deep purple Amethyst invokes Saturn's karmic energy. Consult a practitioner before wearing for astrological purposes.",
+    "health_note": "As per traditional belief."
+   },
+   {
+    "slug": "angelite",
+    "name": "Angelite",
+    "colors": [
+     "pale blue",
+     "periwinkle blue"
+    ],
+    "hardness_mohs": 3.5,
+    "chakras": [
+     "Throat",
+     "Crown"
+    ],
+    "chakra_ids": [
+     "throat",
+     "crown"
+    ],
+    "element": "Air",
+    "element_id": "air",
+    "zodiac_signs": [
+     "Aquarius",
+     "Pisces"
+    ],
+    "zodiac_sign_ids": [
+     "aquarius",
+     "pisces"
+    ],
+    "vedic_planet": null,
+    "vedic_correspondence": "none_classical",
+    "western_planet": "Uranus",
+    "western_planet_id": "uranus",
+    "keywords": [
+     "angelic connection",
+     "telepathy",
+     "peace",
+     "compassion",
+     "spiritual communication"
+    ],
+    "healing_physical": "Supports throat, thyroid, and fluid balance.",
+    "healing_emotional": "Promotes telepathy, spiritual communication, and a state of deep tranquil peace.",
+    "healing_spiritual": "Blue anhydrite — assists in connecting with angelic realms and spirit guides. No classical Vedic assignment.",
+    "description": "Blue anhydrite (calcium sulfate) formed over millions of years. No classical Vedic assignment.",
+    "origins": [
+     "Peru",
+     "UK",
+     "Germany",
+     "Egypt"
+    ],
+    "affirmation": "I am in peaceful communion with my highest guidance.",
+    "caution": "Will dissolve in water. Never cleanse with water or use in elixirs.",
+    "health_note": "As per traditional belief."
+   }
+  ]
+ }
+}

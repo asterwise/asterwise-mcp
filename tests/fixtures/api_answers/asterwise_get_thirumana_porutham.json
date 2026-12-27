@@ -1,0 +1,179 @@
+{
+ "success": true,
+ "message": "success",
+ "data": {
+  "total_passed": 9,
+  "total_poruthams": 12,
+  "compatibility_level": "Good",
+  "compatibility_level_id": "good",
+  "rajju_veto": false,
+  "vedha_veto": false,
+  "hard_veto": false,
+  "rajju_severity": 0,
+  "rajju_severity_label": null,
+  "tradition": "Tamil Thirumana Porutham",
+  "breakdown": {
+   "Dina Porutham": {
+    "passed": true,
+    "count": 14,
+    "position": 5,
+    "tara": "Pratyak",
+    "tara_id": "pratyak",
+    "description": "Count 14 from bride to groom (Pratyak) — auspicious: special-case rule (same star, same sign, or listed exception)."
+   },
+   "Gana Porutham": {
+    "passed": true,
+    "boy_gana": "Manushya",
+    "boy_gana_id": "manushya",
+    "girl_gana": "Manushya",
+    "girl_gana_id": "manushya",
+    "description": "Groom: Manushya, Bride: Manushya — compatible.",
+    "exception": null
+   },
+   "Mahendra Porutham": {
+    "passed": false,
+    "description": "Mahendra is not favorable: this check adds no support, and it does no harm."
+   },
+   "Stree Deergha Porutham": {
+    "passed": true,
+    "distance": 14,
+    "description": "Count 14 from bride to groom — favorable (>13)."
+   },
+   "Yoni Porutham": {
+    "passed": true,
+    "boy_yoni": "Cow",
+    "boy_yoni_id": "cow",
+    "girl_yoni": "Cow",
+    "girl_yoni_id": "cow",
+    "description": "Groom: Cow, Bride: Cow — compatible."
+   },
+   "Rasi Porutham": {
+    "passed": true,
+    "count": 6,
+    "description": "Rasi does not agree, but it is not counted against the match: the lords of the two Moon signs are friends.",
+    "exception": "friendly_sign_lords"
+   },
+   "Rasi Adhipati Porutham": {
+    "passed": true,
+    "boy_lord": "Sun",
+    "boy_lord_id": "sun",
+    "girl_lord": "Jupiter",
+    "girl_lord_id": "jupiter",
+    "description": "Groom's sign lord Sun, bride's Jupiter — agreeable."
+   },
+   "Rajju Porutham": {
+    "passed": true,
+    "is_veto": true,
+    "boy_rajju": "Udara",
+    "boy_rajju_id": "udara",
+    "girl_rajju": "Kati",
+    "girl_rajju_id": "kati",
+    "boy_ascending": true,
+    "girl_ascending": false,
+    "description": "Different Rajju groups: no Rajju Dosha.",
+    "exception": null
+   },
+   "Vedha Porutham": {
+    "passed": true,
+    "is_veto": true,
+    "description": "No Vedha: the two Moon nakshatras are not an opposed pair.",
+    "exception": null
+   },
+   "Vasya Porutham": {
+    "passed": false,
+    "description": "Neither Moon sign is vasya to the other."
+   },
+   "Nadi Porutham": {
+    "passed": true,
+    "description": "Nadi Porutham present — different Nadis (#99)."
+   },
+   "Varna Porutham": {
+    "passed": false,
+    "description": "Varna Porutham absent — groom Varna < bride (#92)."
+   }
+  },
+  "poruthams": {
+   "dina": {
+    "passed": true,
+    "count": 14,
+    "position": 5,
+    "tara": "Pratyak",
+    "tara_id": "pratyak",
+    "description": "Count 14 from bride to groom (Pratyak) — auspicious: special-case rule (same star, same sign, or listed exception)."
+   },
+   "gana": {
+    "passed": true,
+    "boy_gana": "Manushya",
+    "boy_gana_id": "manushya",
+    "girl_gana": "Manushya",
+    "girl_gana_id": "manushya",
+    "description": "Groom: Manushya, Bride: Manushya — compatible.",
+    "exception": null
+   },
+   "mahendra": {
+    "passed": false,
+    "description": "Mahendra is not favorable: this check adds no support, and it does no harm."
+   },
+   "stree_deergha": {
+    "passed": true,
+    "distance": 14,
+    "description": "Count 14 from bride to groom — favorable (>13)."
+   },
+   "yoni": {
+    "passed": true,
+    "boy_yoni": "Cow",
+    "boy_yoni_id": "cow",
+    "girl_yoni": "Cow",
+    "girl_yoni_id": "cow",
+    "description": "Groom: Cow, Bride: Cow — compatible."
+   },
+   "rasi": {
+    "passed": true,
+    "count": 6,
+    "description": "Rasi does not agree, but it is not counted against the match: the lords of the two Moon signs are friends.",
+    "exception": "friendly_sign_lords"
+   },
+   "rasi_adhipati": {
+    "passed": true,
+    "boy_lord": "Sun",
+    "boy_lord_id": "sun",
+    "girl_lord": "Jupiter",
+    "girl_lord_id": "jupiter",
+    "description": "Groom's sign lord Sun, bride's Jupiter — agreeable."
+   },
+   "rajju": {
+    "passed": true,
+    "is_veto": true,
+    "boy_rajju": "Udara",
+    "boy_rajju_id": "udara",
+    "girl_rajju": "Kati",
+    "girl_rajju_id": "kati",
+    "boy_ascending": true,
+    "girl_ascending": false,
+    "description": "Different Rajju groups: no Rajju Dosha.",
+    "exception": null
+   },
+   "vedha": {
+    "passed": true,
+    "is_veto": true,
+    "description": "No Vedha: the two Moon nakshatras are not an opposed pair.",
+    "exception": null
+   },
+   "vashya": {
+    "passed": false,
+    "description": "Neither Moon sign is vasya to the other."
+   },
+   "nadi": {
+    "passed": true,
+    "description": "Nadi Porutham present — different Nadis (#99)."
+   },
+   "varna": {
+    "passed": false,
+    "description": "Varna Porutham absent — groom Varna < bride (#92)."
+   }
+  },
+  "birth_time_provided": true,
+  "person1_birth_time_provided": true,
+  "person2_birth_time_provided": true
+ }
+}

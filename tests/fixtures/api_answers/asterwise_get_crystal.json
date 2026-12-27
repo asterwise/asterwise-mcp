@@ -1,0 +1,56 @@
+{
+ "success": true,
+ "message": "success",
+ "data": {
+  "slug": "amethyst",
+  "name": "Amethyst",
+  "colors": [
+   "purple",
+   "violet"
+  ],
+  "hardness_mohs": 7.0,
+  "chakras": [
+   "Third Eye",
+   "Crown"
+  ],
+  "chakra_ids": [
+   "third_eye",
+   "crown"
+  ],
+  "element": "Air",
+  "element_id": "air",
+  "zodiac_signs": [
+   "Aquarius",
+   "Pisces"
+  ],
+  "zodiac_sign_ids": [
+   "aquarius",
+   "pisces"
+  ],
+  "vedic_planet": "Saturn",
+  "vedic_planet_id": "saturn",
+  "vedic_correspondence": "uparatna",
+  "western_planet": "Jupiter",
+  "western_planet_id": "jupiter",
+  "keywords": [
+   "protection",
+   "intuition",
+   "clarity",
+   "spiritual awareness",
+   "calm"
+  ],
+  "healing_physical": "Supports the nervous system and hormonal balance; helps with headaches and insomnia.",
+  "healing_emotional": "Calms anxiety, reduces anger, promotes emotional centering.",
+  "healing_spiritual": "Opens Third Eye, enhances intuition, supports meditation and psychic protection.",
+  "description": "A violet variety of quartz revered across cultures for spiritual protection and mental clarity. Its purple hue ranges from pale lavender to deep violet.",
+  "origins": [
+   "Brazil",
+   "Uruguay",
+   "Zambia",
+   "South Korea"
+  ],
+  "affirmation": "I trust my intuition and am protected by divine light.",
+  "caution": "In Jyotish, deep purple Amethyst invokes Saturn's karmic energy. Consult a practitioner before wearing for astrological purposes.",
+  "health_note": "As per traditional belief."
+ }
+}

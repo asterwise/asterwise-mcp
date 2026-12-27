@@ -1,0 +1,103 @@
+{
+ "success": true,
+ "message": "success",
+ "data": {
+  "total_score": 8.0,
+  "max_score": 10.0,
+  "percentage": 80.0,
+  "compatibility_level": "Excellent",
+  "compatibility_level_id": "excellent",
+  "breakdown": {
+   "Dina": 1.0,
+   "Gana": 1.0,
+   "Mahendra": 0.0,
+   "StreeDeergha": 1.0,
+   "Yoni": 1.0,
+   "Rasi": 1.0,
+   "RasiAdhipati": 1.0,
+   "Vashya": 0.0,
+   "Rajju": 1.0,
+   "Vedha": 1.0
+  },
+  "max_per_koota": {
+   "Dina": 1.0,
+   "Gana": 1.0,
+   "Mahendra": 1.0,
+   "StreeDeergha": 1.0,
+   "Yoni": 1.0,
+   "Rasi": 1.0,
+   "RasiAdhipati": 1.0,
+   "Vashya": 1.0,
+   "Rajju": 1.0,
+   "Vedha": 1.0
+  },
+  "doshas": {
+   "nadi_dosha": false,
+   "nadi_cancelled": false,
+   "bhakoot_dosha": true,
+   "bhakoot_cancelled": true,
+   "rajju_dosha": false,
+   "rajju_group_boy": "Udara",
+   "rajju_group_boy_id": "udara",
+   "rajju_group_girl": "Kati",
+   "rajju_group_girl_id": "kati",
+   "vedha_dosha": false,
+   "vedha_pair": null
+  },
+  "supplementary": {
+   "mahendra": {
+    "is_auspicious": false,
+    "distance": 14,
+    "description": "Mahendra is not favorable: this check adds no support, and it does no harm."
+   },
+   "stree_deergha": {
+    "distance": 14,
+    "is_favorable": true,
+    "description": "Inclusive count bride→groom = 14 (pass, needs more than 13)."
+   },
+   "rajju": {
+    "boy_rajju": "Udara",
+    "boy_rajju_id": "udara",
+    "girl_rajju": "Kati",
+    "girl_rajju_id": "kati",
+    "same_rajju": false,
+    "is_dosha": false,
+    "description": "Different Rajju groups: no Rajju Dosha."
+   },
+   "vedha": {
+    "has_vedha": false,
+    "boy_nakshatra": 11,
+    "girl_nakshatra": 25,
+    "description": "No Vedha: the two Moon nakshatras are not an opposed pair."
+   },
+   "dina_inclusive_count": 14
+  },
+  "kootas": {
+   "dina": 1.0,
+   "gana": 1.0,
+   "mahendra": 0.0,
+   "stree_deergha": 1.0,
+   "yoni": 1.0,
+   "rasi": 1.0,
+   "rasi_adhipati": 1.0,
+   "vashya": 0.0,
+   "rajju": 1.0,
+   "vedha": 1.0
+  },
+  "koota_max": {
+   "dina": 1.0,
+   "gana": 1.0,
+   "mahendra": 1.0,
+   "stree_deergha": 1.0,
+   "yoni": 1.0,
+   "rasi": 1.0,
+   "rasi_adhipati": 1.0,
+   "vashya": 1.0,
+   "rajju": 1.0,
+   "vedha": 1.0
+  },
+  "birth_time_provided": true,
+  "person1_birth_time_provided": true,
+  "person2_birth_time_provided": true
+ }
+}

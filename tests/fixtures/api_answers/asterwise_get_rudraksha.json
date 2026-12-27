@@ -1,0 +1,116 @@
+{
+ "success": true,
+ "message": "success",
+ "data": {
+  "planets": {
+   "Sun": {
+    "mukhi": 1,
+    "presiding_deity": "Shiva (Sadashiva)",
+    "mantra": "Om Hrim Namah",
+    "metal": "Gold or Silver",
+    "wearing_day": "Sunday",
+    "wearing_day_id": "sunday",
+    "mala_beads": 108,
+    "wearing_finger": "Not applicable (worn on neck or wrist)",
+    "how_to_wear": "Strung on a silk or cotton thread, or capped in gold or Silver, and worn at the neck (as a pendant or a mala) or on the wrist. Not worn as a finger ring: Shiva Purana Vidyeshvara Samhita Ch.25 places rudraksha on the head, ears, neck, arms and wrists.",
+    "benefits": "Confidence, authority, vitality, leadership, freedom from ego-related ailments"
+   },
+   "Moon": {
+    "mukhi": 2,
+    "presiding_deity": "Ardhanarishvara (Shiva-Shakti)",
+    "mantra": "Om Namah",
+    "metal": "Silver",
+    "wearing_day": "Monday",
+    "wearing_day_id": "monday",
+    "mala_beads": 108,
+    "wearing_finger": "Not applicable (worn on neck or wrist)",
+    "how_to_wear": "Strung on a silk or cotton thread, or capped in silver, and worn at the neck (as a pendant or a mala) or on the wrist. Not worn as a finger ring: Shiva Purana Vidyeshvara Samhita Ch.25 places rudraksha on the head, ears, neck, arms and wrists.",
+    "benefits": "Emotional balance, mental peace, relationship harmony, relief from Moon-related anxieties"
+   },
+   "Mars": {
+    "mukhi": 3,
+    "presiding_deity": "Agni (Fire God)",
+    "mantra": "Om Klim Namah",
+    "metal": "Silver or Copper",
+    "wearing_day": "Tuesday",
+    "wearing_day_id": "tuesday",
+    "mala_beads": 108,
+    "wearing_finger": "Not applicable (worn on neck or wrist)",
+    "how_to_wear": "Strung on a silk or cotton thread, or capped in silver or Copper, and worn at the neck (as a pendant or a mala) or on the wrist. Not worn as a finger ring: Shiva Purana Vidyeshvara Samhita Ch.25 places rudraksha on the head, ears, neck, arms and wrists.",
+    "benefits": "Courage, energy, freedom from Mars-related anger and impulsiveness, self-confidence"
+   },
+   "Mercury": {
+    "mukhi": 4,
+    "presiding_deity": "Brahma",
+    "mantra": "Om Hrim Namah",
+    "metal": "Silver or Gold",
+    "wearing_day": "Wednesday",
+    "wearing_day_id": "wednesday",
+    "mala_beads": 108,
+    "wearing_finger": "Not applicable (worn on neck or wrist)",
+    "how_to_wear": "Strung on a silk or cotton thread, or capped in silver or Gold, and worn at the neck (as a pendant or a mala) or on the wrist. Not worn as a finger ring: Shiva Purana Vidyeshvara Samhita Ch.25 places rudraksha on the head, ears, neck, arms and wrists.",
+    "benefits": "Intelligence, communication, creativity, relief from Mercury-related speech and nervous disorders"
+   },
+   "Jupiter": {
+    "mukhi": 5,
+    "presiding_deity": "Kalagni Rudra (Panchamukhi Shiva)",
+    "mantra": "Om Hrim Namah",
+    "metal": "Gold or Silver",
+    "wearing_day": "Thursday",
+    "wearing_day_id": "thursday",
+    "mala_beads": 108,
+    "wearing_finger": "Not applicable (worn on neck or wrist)",
+    "how_to_wear": "Strung on a silk or cotton thread, or capped in gold or Silver, and worn at the neck (as a pendant or a mala) or on the wrist. Not worn as a finger ring: Shiva Purana Vidyeshvara Samhita Ch.25 places rudraksha on the head, ears, neck, arms and wrists.",
+    "benefits": "Wisdom, prosperity, spiritual growth, relief from Jupiter-related excess and metabolic issues"
+   },
+   "Venus": {
+    "mukhi": 6,
+    "presiding_deity": "Kartikeya (Skanda)",
+    "mantra": "Om Hrim Hum Namah",
+    "metal": "Silver",
+    "wearing_day": "Friday",
+    "wearing_day_id": "friday",
+    "mala_beads": 108,
+    "wearing_finger": "Not applicable (worn on neck or wrist)",
+    "how_to_wear": "Strung on a silk or cotton thread, or capped in silver, and worn at the neck (as a pendant or a mala) or on the wrist. Not worn as a finger ring: Shiva Purana Vidyeshvara Samhita Ch.25 places rudraksha on the head, ears, neck, arms and wrists.",
+    "benefits": "Beauty, relationships, artistic abilities, reproductive health, relief from Venus-related hormonal issues"
+   },
+   "Saturn": {
+    "mukhi": 7,
+    "presiding_deity": "Ananga (Kamadeva) / Saptamatrika",
+    "mantra": "Om Hum Namah",
+    "metal": "Silver or Ashtadhatu (eight-metal alloy)",
+    "wearing_day": "Saturday",
+    "wearing_day_id": "saturday",
+    "mala_beads": 108,
+    "wearing_finger": "Not applicable (worn on neck or wrist)",
+    "how_to_wear": "Strung on a silk or cotton thread, or capped in silver or Ashtadhatu (an eight-metal alloy), and worn at the neck (as a pendant or a mala) or on the wrist. Not worn as a finger ring: Shiva Purana Vidyeshvara Samhita Ch.25 places rudraksha on the head, ears, neck, arms and wrists.",
+    "benefits": "Discipline, endurance, relief from Saturn-related chronic ailments, Sade Sati mitigation"
+   },
+   "Rahu": {
+    "mukhi": 8,
+    "presiding_deity": "Bhairava (fierce form of Shiva)",
+    "mantra": "Om Hum Namah",
+    "metal": "Silver or Ashtadhatu",
+    "wearing_day": "Saturday",
+    "wearing_day_id": "saturday",
+    "mala_beads": 108,
+    "wearing_finger": "Not applicable (worn on neck or wrist)",
+    "how_to_wear": "Strung on a silk or cotton thread, or capped in silver or Ashtadhatu, and worn at the neck (as a pendant or a mala) or on the wrist. Not worn as a finger ring: Shiva Purana Vidyeshvara Samhita Ch.25 places rudraksha on the head, ears, neck, arms and wrists.",
+    "benefits": "Overcoming obstacles, relief from Rahu-related anxieties, detoxification, neurological support"
+   },
+   "Ketu": {
+    "mukhi": 9,
+    "presiding_deity": "Durga / Bhairava",
+    "mantra": "Om Hrim Hum Namah",
+    "metal": "Silver",
+    "wearing_day": "Tuesday",
+    "wearing_day_id": "tuesday",
+    "mala_beads": 108,
+    "wearing_finger": "Not applicable (worn on neck or wrist)",
+    "how_to_wear": "Strung on a silk or cotton thread, or capped in silver, and worn at the neck (as a pendant or a mala) or on the wrist. Not worn as a finger ring: Shiva Purana Vidyeshvara Samhita Ch.25 places rudraksha on the head, ears, neck, arms and wrists.",
+    "benefits": "Spiritual insight, intuition, relief from Ketu-related confusion and isolation, immune support"
+   }
+  }
+ }
+}
