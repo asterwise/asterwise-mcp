@@ -27,7 +27,7 @@ _ENGLISH = frozenset({
     "libra", "scorpio", "sagittarius", "capricorn", "aquarius", "pisces",
     "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
 })
-_TITLE_KEYS = ("name", "planet", "title", "label", "date", "yogini", "sign", "lord", "type", "event", "house", "number")
+TITLE_KEYS = ("name", "planet", "title", "label", "date", "yogini", "sign", "lord", "type", "event", "house", "number")
 
 _MAX_COLUMNS = 20
 _MAX_CELL = 90
@@ -145,7 +145,8 @@ class _Clock:
         elif isinstance(node, list):
             for value in node:
                 self._collect(value)
-        elif isinstance(node, str) and _MOMENT.match(node) and node[-6] in "+-":
+        elif isinstance(node, str) and _MOMENT.match(node) and node[-6] in "+-" and node[-6:] != "+00:00":
+            # +00:00 is always written as UTC, so it needs no note.
             self.offsets.add(node[-6:])
 
     def note(self) -> str | None:
@@ -238,7 +239,7 @@ def _table(rows: list[dict[str, Any]], indent: str, labels: dict[str, str]) -> s
     cells = [{k: _one_line(row[k]) if k in row else "–" for k in columns} for row in rows]
     below = [k for k in columns if any(row[k] is None or len(row[k]) > _MAX_CELL for row in cells)]
     inside = [k for k in columns if k not in below]
-    if not 2 <= len(inside) <= _MAX_COLUMNS or (below and inside[0] not in _TITLE_KEYS):
+    if not 2 <= len(inside) <= _MAX_COLUMNS or (below and inside[0] not in TITLE_KEYS):
         return None
     if sum(k in row for row in rows for k in inside) < 0.6 * len(rows) * len(inside):
         return None
@@ -296,7 +297,7 @@ def _lay_out(node: Any, depth: int, labels: dict[str, str]) -> str:
         parts = []
         for number, item in enumerate(node, 1):
             if isinstance(item, dict):
-                title_key = next((k for k in _TITLE_KEYS if isinstance(item.get(k), str)), None)
+                title_key = next((k for k in TITLE_KEYS if isinstance(item.get(k), str)), None)
                 title = item[title_key] if title_key else str(number)
                 rest = {k: v for k, v in item.items() if k != title_key}
                 line = _fields(rest, labels)

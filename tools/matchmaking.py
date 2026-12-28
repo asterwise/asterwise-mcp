@@ -75,7 +75,7 @@ def _concern(item: Any, told: dict[str, str]) -> Any:
         return item
     name, text = item["veto_type"], item["description"]
     at_the_top = told.get(name.lower(), "")
-    if at_the_top and (text == at_the_top or text.endswith(f"classical_vetoes.{name.lower()}.description)")):  # a repeat, or the pointer to it
+    if at_the_top and (text == at_the_top or text == f'(same as "Description" under {name})'):  # a repeat, or the pointer to it
         text, known = f"see {name} at the top", at_the_top
     else:
         known = text

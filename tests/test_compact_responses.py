@@ -32,6 +32,19 @@ def test_dedupe_keeps_first_and_points_later_copies_at_it():
     assert out["short"] == out["same_short"] == "x" * 50  # short strings untouched
 
 
+def test_a_repeated_text_points_to_the_first_one_in_words():
+    note = {"house_system_note": ESSAY}
+    payload = {"data": {"planets": [{"planet": "Sun", **note}, {"planet": "Mars", **note}],
+                        "summary": {"overview": "y" * 300}, "again": "y" * 300}}
+    shown = format_tool_result(payload, ResponseFormat.MARKDOWN, lambda d: structured_markdown("Chart", d))
+    assert '(same as "House System Note" under Sun)' in shown
+    assert '(same as "Overview" under Summary)' in shown
+    assert "identical to" not in shown and "[0]" not in shown and shown.count(ESSAY) == 1
+    # The structured answer keeps the exact place.
+    as_json = format_tool_result(payload, ResponseFormat.JSON, str)
+    assert "(identical to data.planets[0].house_system_note)" in as_json
+
+
 def test_two_level_dasha_is_small_in_both_formats():
     payload = _dasha_payload(2)
     raw = len(json.dumps(payload))

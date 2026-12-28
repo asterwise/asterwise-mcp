@@ -30,7 +30,7 @@ from input_notes import INPUT_NOTES
 from models import ResponseFormat
 from observability import HANDLED_LOGGER_NAME, capture_tool_failure
 from old_names import without_old_names
-from readable import readable
+from readable import TITLE_KEYS, label_for, readable
 
 logger = logging.getLogger("asterwise_mcp.runtime")
 # Stdout only: these lines sit next to an explicit, tagged Sentry capture.
@@ -379,7 +379,21 @@ async def require_api_key(ctx: Context | None = None) -> str:
 _DEDUPE_MIN_CHARS = 240
 
 
-def dedupe_long_strings(obj: Any, *, min_chars: int = _DEDUPE_MIN_CHARS) -> Any:
+def _place_in_words(path: list[tuple[str, Any]]) -> str:
+    """Where a text stands, as a reader of the markdown answer sees it: ``"Note" under Sun``."""
+    keys = [i for i, (key, _) in enumerate(path) if key]
+    name = f'"{label_for(path[keys[-1]][0])}"'
+    for key, node in reversed(path[: keys[-1]]):
+        if key:
+            title = label_for(key) if key != "data" else None
+        else:  # one item of a list, named by its own name
+            title = next((node[k] for k in TITLE_KEYS if isinstance(node.get(k), str)), None) if isinstance(node, dict) else None
+        if title:
+            return f"{name} under {title}"
+    return name
+
+
+def dedupe_long_strings(obj: Any, *, min_chars: int = _DEDUPE_MIN_CHARS, in_words: bool = False) -> Any:
     """
     Replace repeated long strings with a pointer to their first occurrence.
 
@@ -387,24 +401,25 @@ def dedupe_long_strings(obj: Any, *, min_chars: int = _DEDUPE_MIN_CHARS) -> Any:
     Vimshottari tree at two levels holds the same nine planet summaries in
     ~90 places (300 KB); a natal chart repeats the same house-system note per
     planet. Agents pay for every copy. The first occurrence is kept intact;
-    later identical strings become "(identical to <path>)". Short strings and
-    everything else are untouched, so calculation fields never change.
+    later identical strings become "(identical to <path>)", or with
+    ``in_words`` '(same as "Note" under Sun)'. Short strings and everything
+    else are untouched, so calculation fields never change.
     """
     seen: dict[str, str] = {}
 
-    def walk(node: Any, path: str) -> Any:
+    def walk(node: Any, path: str, trail: list[tuple[str, Any]]) -> Any:
         if isinstance(node, dict):
-            return {k: walk(v, f"{path}.{k}" if path else str(k)) for k, v in node.items()}
+            return {k: walk(v, f"{path}.{k}" if path else str(k), [*trail, (str(k), v)]) for k, v in node.items()}
         if isinstance(node, list):
-            return [walk(v, f"{path}[{i}]") for i, v in enumerate(node)]
+            return [walk(v, f"{path}[{i}]", [*trail, ("", v)]) for i, v in enumerate(node)]
         if isinstance(node, str) and len(node) >= min_chars:
             first = seen.get(node)
             if first is not None:
-                return f"(identical to {first})"
-            seen[node] = path
+                return first
+            seen[node] = f"(same as {_place_in_words(trail)})" if in_words and trail else f"(identical to {path})"
         return node
 
-    return walk(obj, "")
+    return walk(obj, "", [])
 
 
 # Claude.ai and Claude Desktop take about 150,000 characters of one tool
@@ -452,7 +467,7 @@ def format_tool_result(
     scrubbed = scrub_tool_payload(data)
     if response_format != ResponseFormat.JSON:
         scrubbed = without_old_names(_current_tool.get(), scrubbed)
-    cleaned = dedupe_long_strings(scrubbed)
+    cleaned = dedupe_long_strings(scrubbed, in_words=response_format != ResponseFormat.JSON)
     if not isinstance(cleaned, dict):
         cleaned = {"data": cleaned}
     if response_format == ResponseFormat.JSON:
