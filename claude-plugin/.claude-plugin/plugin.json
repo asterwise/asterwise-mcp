@@ -1,8 +1,8 @@
 {
   "name": "asterwise",
   "displayName": "Asterwise: Vedic & Western Astrology",
-  "version": "1.0.3",
-  "description": "Vedic and Western astrology in Claude: your birth chart (kundli), kundli matching for marriage, today's panchang (Hindu calendar), Rahu Kaal and muhurta (good dates and times). Asterwise does the calculations and Claude explains them in plain words. Needs an Asterwise account; a free plan is available.",
+  "version": "1.0.4",
+  "description": "Kundli, birth charts, marriage matching and panchang, explained in plain words. Includes the Asterwise connector.",
   "author": {
     "name": "Asterwise Labs Private Limited",
     "email": "support@asterwise.com",

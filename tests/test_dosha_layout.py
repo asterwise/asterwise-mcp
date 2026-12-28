@@ -468,14 +468,14 @@ def test_the_compatibility_tool_says_how_rajju_and_vedha_stand(monkeypatch):
 @pytest.mark.parametrize("tool", ["asterwise_get_porutham", "asterwise_get_thirumana_porutham"])
 def test_a_check_that_passed_does_not_read_as_a_veto(tool: str, monkeypatch):
     shown = _call(monkeypatch, tool, _answer(tool), {"person1": BIRTH, "person2": BIRTH})
-    assert "Is Veto" not in shown and shown.count("**Can Rule Out A Match When It Fails**: Yes") == 2
+    assert "Is Veto" not in shown and shown.replace("**", "").count("Can Rule Out A Match When It Fails: Yes") == 2
 
 
 def test_dashakoot_names_the_two_nakshatras(monkeypatch):
     answer = _answer("asterwise_get_dashakoot")
     answer["data"]["supplementary"]["vedha"] |= {"boy_nakshatra": 0, "girl_nakshatra": 26}
     shown = _call(monkeypatch, "asterwise_get_dashakoot", answer, {"person1": BIRTH, "person2": BIRTH})
-    assert "**Boy Nakshatra**: Ashwini" in shown and "**Girl Nakshatra**: Revati" in shown
+    assert "Boy Nakshatra: Ashwini" in shown and "Girl Nakshatra: Revati" in shown
     code = _call(monkeypatch, "asterwise_get_dashakoot", answer, {"person1": BIRTH, "person2": BIRTH, "response_format": "json"})
     assert json.loads(code)["data"]["supplementary"]["vedha"]["girl_nakshatra"] == 26
 
@@ -484,9 +484,9 @@ def test_the_lo_shu_grid_says_which_number_is_counted(monkeypatch):
     answer = _answer("asterwise_get_lo_shu_grid")
     answer["data"]["grid"] = [[1, 0, 2], [0, 5, 0], [0, 3, 0]]
     shown = _call(monkeypatch, "asterwise_get_lo_shu_grid", answer, {"date": "1990-01-01"})
-    assert "**Top row**: 4: 1, 9: 0, 2: 2" in shown.replace("Top Row", "Top row")
-    assert "**Middle row**: 3: 0, 5: 5, 7: 0" in shown.replace("Middle Row", "Middle row")
-    assert "**Bottom row**: 8: 0, 1: 3, 6: 0" in shown.replace("Bottom Row", "Bottom row")
+    assert "Top Row: 4: 1, 9: 0, 2: 2" in shown
+    assert "Middle Row: 3: 0, 5: 5, 7: 0" in shown
+    assert "Bottom Row: 8: 0, 1: 3, 6: 0" in shown
 
 
 def test_the_tamil_panchanga_names_yamagandam_once_with_its_tamil_name(monkeypatch):
@@ -573,7 +573,7 @@ def test_the_vetoes_stay_under_all_details(monkeypatch):
     answer = _answer("asterwise_get_compatibility")
     answer["data"]["classical_vetoes"]["rajju"] |= {"present": True, "counted": True, "rajju_type": "Pada"}
     shown = _call(monkeypatch, "asterwise_get_compatibility", answer, {"person1": BIRTH, "person2": BIRTH}).split("## All details")[1]
-    assert "**Rajju Type**: Pada" in shown and "**Vedha**" in shown and "**Veto Note**: " in shown
+    assert "Rajju Type: Pada" in shown and "**Vedha**" in shown and "**Veto Note**: " in shown
 
 
 def test_an_answer_without_the_vedha_block_is_shown(monkeypatch):

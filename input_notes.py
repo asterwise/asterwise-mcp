@@ -20,7 +20,15 @@ _SPANS = (
     "together choose other years. "
 )
 
+# The API's own rule for every matching tool: the two places are not alike, and
+# swapping two people changes the result for most couples.
+_GROOM_FIRST = "The rule is not symmetric: the groom is person1 and the bride is person2."
+
 INPUT_NOTES: dict[str, str] = {
+    "asterwise_get_compatibility": _GROOM_FIRST,
+    "asterwise_get_dashakoot": _GROOM_FIRST,
+    "asterwise_get_porutham": _GROOM_FIRST,
+    "asterwise_get_thirumana_porutham": _GROOM_FIRST,
     "asterwise_get_natal_chart": "Without a birth time, the ascendant, houses and arudhas are approximate.",
     "asterwise_get_divisional_chart": "Without a birth time, the lagna, the houses and the houses table are left out.",
     "asterwise_check_sade_sati": "The date is always today.",
@@ -36,13 +44,13 @@ INPUT_NOTES: dict[str, str] = {
         "Dates run from 1800-01-01 to 2099-12-31. When a daylight-saving change skips or repeats the clock "
         "time, data.local_time_status says so."
     ),
-    "asterwise_get_dasha": _SPANS + "Dates in periods[] are DD/MM/YYYY.",
+    "asterwise_get_dasha": _SPANS + "In json, dates in periods[] are DD/MM/YYYY.",
     "asterwise_get_char_dasha": "Dates in periods[] are YYYY-MM-DD.",
-    "asterwise_get_yogini_dasha": "Periods are in data.periods.root[]; their dates are DD/MM/YYYY.",
+    "asterwise_get_yogini_dasha": "In json, periods are in data.periods.root[] and their dates are DD/MM/YYYY.",
     "asterwise_get_ashtottari_dasha": (
-        _SPANS + "Periods are in data.periods.root[]; their dates are DD/MM/YYYY."
+        _SPANS + "In json, periods are in data.periods.root[] and their dates are DD/MM/YYYY."
     ),
-    "asterwise_get_papasamyam": "The rule is not symmetric: the groom is person1 and the bride is person2.",
+    "asterwise_get_papasamyam": _GROOM_FIRST,
     "asterwise_get_panchanga": "Dates run from 1800 to 2099.",
     "asterwise_get_yogas": "Without a birth time, house-based yogas are approximate.",
     "asterwise_get_doshas": (

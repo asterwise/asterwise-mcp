@@ -158,6 +158,9 @@ class AsterwiseClient:
                     # model gets both.
                     message = body.get("message")
                     rendered = _render_details(body.get("details"))
+                    if rendered and isinstance(message, str) and "'details' field" in message:
+                        # It only points at the details, which are right here.
+                        message = None
                     parts = [p for p in (message, rendered) if isinstance(p, str) and p]
                     detail = " — ".join(parts) or None
         except Exception:

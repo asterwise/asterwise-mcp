@@ -9,7 +9,6 @@ import logging
 import os
 import time
 from urllib.parse import urlparse
-from collections import OrderedDict
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
 
@@ -41,6 +40,7 @@ init_sentry()
 from auth import TOKEN_TTL, create_token, looks_like_jwt, resolve_bearer_token
 from client import get_client
 from errors import AsterwiseAPIError
+from input_errors import ReadableInputErrors
 from tool_list import CompactToolList
 from tools import (
     angel_numbers, crystals, dasha, dreams, horoscope, matchmaking, natal,
@@ -220,18 +220,19 @@ def _initialize_client(messages: list[dict]) -> dict[str, str | None] | None:
     return None
 
 
-# Which client opened each MCP session, so a later 401 on that session (a
-# tools/call from a client that connected anonymously and never signed in)
-# can be attributed. In-memory and bounded: attribution is best effort.
-_MCP_SESSION_CLIENTS: OrderedDict[str, dict[str, str | None]] = OrderedDict()
-_MCP_SESSION_CLIENTS_MAX = 10_000
+def _user_agent_client(user_agent: str | None) -> dict[str, str | None]:
+    """The app behind a request that is not an initialize, from its User-Agent.
 
-
-def _remember_session_client(session_id: str, client: dict[str, str | None]) -> None:
-    _MCP_SESSION_CLIENTS[session_id] = client
-    _MCP_SESSION_CLIENTS.move_to_end(session_id)
-    while len(_MCP_SESSION_CLIENTS) > _MCP_SESSION_CLIENTS_MAX:
-        _MCP_SESSION_CLIENTS.popitem(last=False)
+    The server keeps no sessions, so only initialize carries clientInfo. The
+    first product token ("claude-code/2.1.0 (cli)") names the app on the rest.
+    """
+    first = (_clip(user_agent, 200) or "").split(" ", 1)[0]
+    name, _, version = first.partition("/")
+    return {
+        "client_name": _clip(name),
+        "client_version": _clip(version),
+        "protocol_version": None,
+    }
 
 
 def _replaying_receive(replay: list[dict], receive: Receive) -> Receive:
@@ -282,10 +283,6 @@ class APIKeyASGIWrapper:
 
         async def _send(message: dict) -> None:
             if message["type"] == "http.response.start":
-                resp_hdr = Headers(raw=message.get("headers", []))
-                session_id = resp_hdr.get("mcp-session-id")
-                if session_id:
-                    _remember_session_client(session_id, client)
                 logger.info(
                     "mcp_client_initialize",
                     extra={
@@ -308,11 +305,10 @@ class APIKeyASGIWrapper:
     ) -> None:
         """Log a 401 on /mcp with the client it belongs to.
 
-        A ``tools/call`` challenge on a session that connected anonymously is
-        the stuck-client signal: that client listed tools but never signed in.
+        A ``tools/call`` challenge is the stuck-client signal: that client
+        listed tools but never signed in.
         """
-        session_id = hdr.get("mcp-session-id")
-        client = init_client or (_MCP_SESSION_CLIENTS.get(session_id) if session_id else None)
+        client = init_client or _user_agent_client(hdr.get("user-agent"))
         rpc_methods = [
             m["method"][:64]
             for m in _mcp_messages(body)
@@ -321,11 +317,9 @@ class APIKeyASGIWrapper:
         logger.info(
             "mcp_auth_challenge",
             extra={
-                **(client or {"client_name": None, "client_version": None, "protocol_version": None}),
+                **client,
                 "http_method": method,
                 "rpc_methods": rpc_methods,
-                "has_session": bool(session_id),
-                "session_client_known": client is not None,
                 "user_agent": _clip(hdr.get("user-agent"), 200),
             },
         )
@@ -376,8 +370,7 @@ class APIKeyASGIWrapper:
         if init_client is not None:
             send = self._log_initialize(send, init_client, hdr, authenticated=api_key is not None)
         if path == MCP_PATH:
-            session_id = hdr.get("mcp-session-id")
-            known = init_client or (_MCP_SESSION_CLIENTS.get(session_id) if session_id else None) or {}
+            known = init_client or _user_agent_client(hdr.get("user-agent"))
             tag_request(
                 mcp_client=known.get("client_name"),
                 mcp_client_version=known.get("client_version"),
@@ -678,6 +671,7 @@ class _RenamedToolMiddleware(Middleware):
 
 mcp.add_middleware(_RenamedToolMiddleware())
 mcp.add_middleware(CompactToolList())
+mcp.add_middleware(ReadableInputErrors())
 
 
 def _register_tools() -> None:
@@ -1398,7 +1392,9 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.routing import Route, Router
 
 # FastMCP ASGI app — MCP protocol + lifespan (session manager, httpx client).
-_mcp_asgi = mcp.http_app(transport="streamable-http")
+# Stateless: every request stands on its own, so a chat keeps working after a
+# long pause or a deploy. No tool keeps anything between requests.
+_mcp_asgi = mcp.http_app(transport="streamable-http", stateless_http=True)
 
 _custom_route_keys = frozenset(
     {
@@ -1573,6 +1569,7 @@ if __name__ == "__main__":
     port = int(os.getenv("MCP_SERVER_PORT", "8000"))
     mcp.run(
         transport="streamable-http",
+        stateless_http=True,
         host=host,
         port=port,
     )

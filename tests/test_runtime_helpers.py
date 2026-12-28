@@ -55,8 +55,8 @@ def test_structured_markdown_label_override_applies_at_any_depth() -> None:
         {"year_lord": "Venus", "nested": {"year_lord": "Venus"}, "rows": [{"year_lord": "Venus"}]},
         labels={"year_lord": "Year Lord (weekday lord)"},
     )
-    assert md.count("**Year Lord (weekday lord)**: Venus") == 3
-    assert "**Year Lord**:" not in md
+    assert md.replace("**", "").count("Year Lord (weekday lord): Venus") == 3
+    assert "Year Lord:" not in md
 
 
 def test_varshaphal_markdown_says_year_lord_is_the_weekday_lord() -> None:
