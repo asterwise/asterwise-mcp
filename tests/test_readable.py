@@ -157,3 +157,11 @@ def test_json_is_untouched_by_the_readable_layout():
 
     data = {"success": True, "data": {"planets": [SUN, MOON], "nature": None}}
     assert json.loads(format_tool_result(data, ResponseFormat.JSON, lambda d: "")) == data
+
+
+def test_a_universal_time_needs_no_note_about_the_zone():
+    shown = readable({"data": {"generated_at": "2026-12-28T18:35:10.595079+00:00", "sign": "leo"}})
+    assert "18:35 UTC" in shown and "Times are local" not in shown
+    # A local time next to it still gets one.
+    shown = readable({"data": {"generated_at": "2026-12-28T18:35:10+00:00", "sunrise": "2026-12-29T07:10:00+05:30"}})
+    assert "Times are local, UTC+05:30, unless marked UTC." in shown
