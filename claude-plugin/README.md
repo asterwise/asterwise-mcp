@@ -1,4 +1,4 @@
-# Asterwise Astrology
+# Asterwise: Vedic & Western Astrology
 
 Ask Claude for a kundli (Vedic birth chart), a kundli match for marriage, today's panchang (the Hindu calendar for the day) or a Western birth chart. Asterwise calculates it from the details you give, and Claude explains it in plain words, in your language.
 
