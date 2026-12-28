@@ -13,6 +13,7 @@ import mcp.types as mcp_types
 
 from client import get_client
 from models import BirthData, ResponseFormat, TimedBirthData
+from readable import year_first
 from runtime import (
     compact_description,
     ensure_fits,
@@ -155,8 +156,8 @@ def _tree_lines(periods: list[Any], depth: int, lines: list[str]) -> None:
         if not isinstance(block, dict):
             continue
         label = block.get("planet") or block.get("lord") or block.get("name", "—")
-        start = block.get("start") or block.get("start_date") or ""
-        end = block.get("end") or block.get("end_date") or ""
+        start = year_first(block.get("start") or block.get("start_date") or "")
+        end = year_first(block.get("end") or block.get("end_date") or "")
         if depth == 0:
             extra = []
             bal = block.get("balance_years", block.get("balance") or block.get("balance_at_birth"))
@@ -165,7 +166,7 @@ def _tree_lines(periods: list[Any], depth: int, lines: list[str]) -> None:
             if bal not in (None, ""):
                 extra.append(f"balance at birth: {bal} years")
             if block.get("dasha_start_date"):
-                extra.append(f"Mahadasha began {block['dasha_start_date']}")
+                extra.append(f"Mahadasha began {year_first(block['dasha_start_date'])}")
             lines.append(f"- **{label}** — {start} → {end}" + (f" ({'; '.join(extra)})" if extra else ""))
         else:
             lines.append(f"{'  ' * depth}- {label}: {start} → {end}")

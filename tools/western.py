@@ -11,9 +11,11 @@ import mcp.types as mcp_types
 
 from client import get_client
 from models import LocationInput, ResponseFormat, WesternBirthData
+from readable import cut, to_the_minute
 from runtime import (
     compact_description,
     ensure_fits,
+    fits,
     tool_guard,
     format_tool_result,
     invalid_params,
@@ -61,13 +63,13 @@ def _aspect_text(a: dict[str, Any], with_transit: bool = False) -> str:
     head = f"{a.get('transit_planet')} " if with_transit else ""
     parts = [f"{head}{a.get('type')} natal {a.get('natal_planet')}"]
     if a.get("exact_angle") is not None:
-        parts.append(f"angle {a['exact_angle']}°")
+        parts.append(f"angle {cut(a['exact_angle'])}°")
     if a.get("orb") is not None:
-        parts.append(f"orb {a['orb']}°")
+        parts.append(f"orb {cut(a['orb'])}°")
     if a.get("is_applying") is not None:
         parts.append("applying" if a["is_applying"] else "separating")
     if a.get("exact_at") is not None:
-        parts.append(f"exact {a['exact_at']} ({a.get('days_to_exact')} d)")
+        parts.append(f"exact {to_the_minute(a['exact_at'])} ({cut(a.get('days_to_exact'))} d)")
     return ", ".join(parts) + _extras(a, _ASPECT_KEYS)
 
 
@@ -105,7 +107,7 @@ def transit_window_md(title: str, payload: dict[str, Any], peak_rule: str) -> st
             continue
         own = {k: v for k, v in day.items() if not (k == "house_system" and v == top_house)
                and not (k == "birth_time_provided" and v == top_time)}
-        lines += ["", f"### {day.get('date')} (sky at {day.get('snapshot_utc')}) · "
+        lines += ["", f"### {day.get('date')} (sky at {to_the_minute(day.get('snapshot_utc'))}) · "
                       f"{day.get('total_aspects')} aspects{_extras(own, _DAY_KEYS)}"]
         for k in ("house_system", "birth_time_provided"):
             if k in own:
@@ -120,8 +122,8 @@ def transit_window_md(title: str, payload: dict[str, Any], peak_rule: str) -> st
             shown.update(_aspect_key(a) for a in aspects)
             said = "; ".join(_aspect_text(a) for a in aspects) or "no aspects"
             lines.append(
-                f"- {pl.get('name')}{retro} {pl.get('degree_in_sign')}° {pl.get('sign')} "
-                f"({pl.get('longitude')}°), house {pl.get('natal_house')}{_extras(pl, _PLANET_KEYS)} — {said}"
+                f"- {pl.get('name')}{retro} {cut(pl.get('degree_in_sign'))}° {pl.get('sign')} "
+                f"({cut(pl.get('longitude'))}°), house {pl.get('natal_house')}{_extras(pl, _PLANET_KEYS)} — {said}"
             )
         other = [a for a in day.get("aspects") or [] if isinstance(a, dict) and _aspect_key(a) not in shown]
         lines += [f"- other: {_aspect_text(a, with_transit=True)}" for a in other]
@@ -641,16 +643,16 @@ def register(mcp: FastMCP) -> None:
             "response_format=json serialises the complete response as indented JSON.\n"
             "response_format=markdown shows the same facts in one line per planet per day, "
             "each aspect once; only the id fields, which repeat the names, are left out.\n"
-            "An answer longer than one chat tool result (140,000 characters) is refused "
-            "with its size and how to ask for less.\n\n"
+            "When the json of a month is longer than one chat tool result (140,000 characters), "
+            "the readable form comes back instead, and its first line says so.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "SLOW_COMPUTE (~15s for 30 days)\n\n"
             "SECTION: ERROR CONTRACT\n"
             "INVALID_PARAMS (local): WesternBirthData validation failures.\n"
             "INTERNAL_ERROR: Any upstream API failure or timeout → MCP INTERNAL_ERROR\n"
             "Edge cases:\n"
-            "  Large payload — 30 daily snapshots. A whole month in json can be too big for one "
-            "chat tool result; ask a week at a time with asterwise_get_western_transits_weekly.\n\n"
+            "  Large payload — 30 daily snapshots. For json, "
+            "ask a week at a time with asterwise_get_western_transits_weekly.\n\n"
             "SECTION: DO NOT CONFUSE WITH\n"
             "asterwise_get_western_transits_daily — 1 day.\n"
             "asterwise_get_western_transits_weekly — 7 days."
@@ -682,13 +684,19 @@ def register(mcp: FastMCP) -> None:
             data = await get_client().post(
                 "/v1/western/transits/monthly", api_key, body, timeout=60.0
             )
-            return ensure_fits(
-                format_tool_result(
-                    data, response_format,
-                    lambda d: transit_window_md("Monthly transits", d, "active on 10 or more days"),
-                ),
-                _MONTH_NARROW,
-            )
+            def month(d: dict[str, Any]) -> str:
+                return transit_window_md("Monthly transits", d, "active on 10 or more days")
+
+            text = format_tool_result(data, response_format, month)
+            if not fits(text):
+                # A month as JSON is about 250,000 characters. The readable form of the
+                # same month fits, so the caller gets an answer and not a refusal.
+                text = (
+                    "The JSON of a whole month is too long for one answer, so this is the readable form. "
+                    "For JSON, ask for one week at a time with asterwise_get_western_transits_weekly.\n\n"
+                    + format_tool_result(data, ResponseFormat.MARKDOWN, month)
+                )
+            return ensure_fits(text, _MONTH_NARROW)
     # ─── Synastry & Compatibility ─────────────────────────────────
 
     @mcp.tool(

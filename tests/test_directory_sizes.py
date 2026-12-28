@@ -20,11 +20,12 @@ from fastmcp import Client
 import client as client_mod
 from context import set_request_api_key
 from models import ResponseFormat
+from readable import cut, to_the_minute
 from runtime import (
+    structured_markdown,
     FULL_TOOL_DESCRIPTIONS,
     RESULT_CHAR_BUDGET,
     format_tool_result,
-    row_markdown,
 )
 from server import mcp
 from tools.dasha import DEFAULT_SPAN_DAYS, _dasha_tree_md, _slim_dasha, default_range
@@ -182,7 +183,7 @@ def test_markdown_shows_the_balance_at_birth():
     periods[0].update({"balance_years": 3.41, "dasha_start_date": "02/11/1986"})
     md = _dasha_tree_md({"data": {"periods": periods}})
     assert "balance at birth: 3.41 years" in md
-    assert "Mahadasha began 02/11/1986" in md
+    assert "Mahadasha began 1986-11-02" in md
 
 
 # ---- dream symbols in pages
@@ -263,13 +264,13 @@ def _leaves(obj):
 
 def test_calendar_rows_keep_every_field():
     month = {"success": True, "data": {"year": 2026, "month": 12, "days": [DAY, {**DAY, "date": "2026-12-02"}]}}
-    md = row_markdown("Panchanga calendar 2026-12", month, "days", "date")
-    for value in _leaves(DAY):
-        shown = {True: "yes", False: "no"}.get(value, value) if isinstance(value, bool) else value
+    md = structured_markdown("Panchanga calendar 2026-12", month)
+    for value in _leaves({**DAY, "tithi": {**DAY["tithi"], "end_time": "2026-12-01 17:44 UTC"}}):
+        shown = ("Yes" if value else "No") if isinstance(value, bool) else value
         assert str(shown) in md, value
-    for key in ("tithi", "rahu_kaal", "masa", "amanta", "is_adhik", "tithis", "bhadra", "at_sunrise"):
-        assert key in md, key
-    assert md.count("### 2026-12-") == 2
+    for label in ("Tithi", "Rahu Kaal", "Masa", "Amanta", "Is Adhik", "Tithis", "Bhadra", "At Sunrise"):
+        assert label in md, label
+    assert "2026-12-01" in md and "2026-12-02" in md
 
 
 async def test_calendar_month_fits_in_both_formats():
@@ -357,16 +358,16 @@ def test_transit_window_markdown_keeps_every_fact_once():
     month = _window(3, 2)
     md = transit_window_md("Monthly transits", month, "active on 10 or more days")
     for day in month["data"]["days"]:
-        assert f"### {day['date']} (sky at {day['snapshot_utc']}) · {day['total_aspects']} aspects" in md
+        assert f"### {day['date']} (sky at {to_the_minute(day['snapshot_utc'])}) · {day['total_aspects']} aspects" in md
         for pl in day["transit_planets"]:
             for k, v in pl.items():
                 if k not in _IDS and not isinstance(v, (list, bool)):
-                    assert str(v) in md, (k, v)
+                    assert cut(v) in md, (k, v)
             for a in pl["aspects_to_natal"]:
                 for k in ("type", "natal_planet", "exact_angle", "orb", "exact_at", "days_to_exact"):
-                    assert str(a[k]) in md, (k, a[k])
+                    assert to_the_minute(cut(a[k])) in md, (k, a[k])
                 # printed once, not again from day.aspects
-                assert md.count(a["exact_at"] + " (") >= 1
+                assert md.count(to_the_minute(a["exact_at"]) + " (") >= 1
     assert "Saturn R " in md and "Mars R " not in md
     assert md.count("separating") + md.count("applying") == 3 * 10 * 2 + 2
     assert "- other:" not in md
@@ -381,15 +382,17 @@ def test_transit_window_markdown_shows_fields_it_does_not_know():
     assert "- other: Pluto" in md and "strength strong" in md
 
 
-async def test_monthly_transits_fit_in_markdown_and_too_big_json_says_how_to_ask():
+async def test_monthly_transits_fit_and_too_big_json_comes_as_readable_text():
     heavy = _window(30, 3)  # 900 aspects, over twice a real month
     args = {"birth": {k: BIRTH[k] for k in ("date", "time", "lat", "lon", "timezone")}}
     result, _, text = await _call("asterwise_get_western_transits_monthly", args, heavy)
     assert not result.is_error, text[:300]
     assert len(text) <= RESULT_CHAR_BUDGET
     result, _, text = await _call("asterwise_get_western_transits_monthly", {**args, "response_format": "json"}, heavy)
-    assert result.is_error
-    assert "asterwise_get_western_transits_weekly" in text and "characters" in text
+    assert not result.is_error, text[:300]
+    assert text.startswith("The JSON of a whole month is too long for one answer")
+    assert "asterwise_get_western_transits_weekly" in text and "## Monthly transits" in text
+    assert len(text) <= RESULT_CHAR_BUDGET
 
 
 async def test_weekly_transits_use_the_same_layout():

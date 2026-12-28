@@ -41,6 +41,7 @@ init_sentry()
 from auth import TOKEN_TTL, create_token, looks_like_jwt, resolve_bearer_token
 from client import get_client
 from errors import AsterwiseAPIError
+from input_errors import ReadableInputErrors
 from tool_list import CompactToolList
 from tools import (
     angel_numbers, crystals, dasha, dreams, horoscope, matchmaking, natal,
@@ -678,6 +679,7 @@ class _RenamedToolMiddleware(Middleware):
 
 mcp.add_middleware(_RenamedToolMiddleware())
 mcp.add_middleware(CompactToolList())
+mcp.add_middleware(ReadableInputErrors())
 
 
 def _register_tools() -> None:

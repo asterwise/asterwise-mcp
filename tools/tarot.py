@@ -232,8 +232,10 @@ def register(mcp: FastMCP) -> None:
         async with tool_guard("asterwise_get_tarot_card"):
             api_key = await require_api_key(ctx)
             from client import safe_segment
+            # "The Fool" and "the_fool" both mean the card "the-fool".
+            slug = "-".join(card_id.lower().replace("_", " ").split())
             data = await get_client().get(
-                f"/v1/tarot/cards/{safe_segment(card_id)}", api_key, timeout=10.0
+                f"/v1/tarot/cards/{safe_segment(slug)}", api_key, timeout=10.0
             )
             return format_tool_result(
                 data, response_format,

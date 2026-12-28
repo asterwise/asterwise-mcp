@@ -1,0 +1,78 @@
+"""What a caller reads when a tool's input does not fit.
+
+Pydantic's own report names its error types and links to its website. A person
+or an assistant needs three things: which input, what is wrong with it, and
+what it should look like.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastmcp.exceptions import ToolError
+from fastmcp.exceptions import ValidationError as BadArguments
+from fastmcp.server.middleware import Middleware
+from pydantic import ValidationError
+
+_FORMATS = {
+    "date": "a date as YYYY-MM-DD, for example 1994-08-14",
+    "time": "a 24-hour time as HH:MM, for example 06:20",
+}
+_LIMITS = {
+    "less_than_equal": ("le", "at most"),
+    "less_than": ("lt", "less than"),
+    "greater_than_equal": ("ge", "at least"),
+    "greater_than": ("gt", "more than"),
+}
+
+
+def _expected(name: str) -> str | None:
+    return next((text for word, text in _FORMATS.items() if name == word or name.endswith(f"_{word}")), None)
+
+
+def _line(error: dict[str, Any], inputs: list[str]) -> str:
+    where = ".".join(str(part) for part in error.get("loc", ())) or "input"
+    name = where.rsplit(".", 1)[-1]
+    kind = str(error.get("type", ""))
+    given = error.get("input")
+    context = error.get("ctx") or {}
+    if kind in ("missing", "missing_argument"):
+        expected = _expected(name)
+        return f"{where} is missing" + (f": it takes {expected}." if expected else ".")
+    if kind in ("unexpected_keyword_argument", "extra_forbidden"):
+        known = f" Its inputs are: {', '.join(inputs)}." if inputs and "." not in where else ""
+        return f"{where} is not an input of this tool.{known}"
+    shown = f"'{given}'" if isinstance(given, (str, int, float)) and len(str(given)) <= 60 else "the value"
+    if kind == "string_pattern_mismatch":
+        expected = _expected(name)
+        return f"{where}: {shown} is not {expected}." if expected else f"{where}: {shown} is not in the right form."
+    if kind == "enum":
+        return f"{where}: {shown} is not one of {context.get('expected')}."
+    if kind in _LIMITS:
+        key, words = _LIMITS[kind]
+        return f"{where}: {shown} is out of range; it must be {words} {context.get(key)}."
+    message = str(error.get("msg", "is not valid")).removeprefix("Value error, ").rstrip(".")
+    return f"{where}: {message}."
+
+
+def input_error_text(exc: ValidationError, inputs: list[str]) -> str:
+    """The whole report, one line per input."""
+    errors = exc.errors(include_url=False)
+    return "The tool did not run, because its input needs a fix.\n" + "\n".join(
+        f"- {_line(error, inputs)}" for error in errors
+    )
+
+
+class ReadableInputErrors(Middleware):
+    async def on_call_tool(self, context, call_next):
+        try:
+            return await call_next(context)
+        except (BadArguments, ValidationError) as exc:
+            report = exc if isinstance(exc, ValidationError) else exc.__cause__
+            if not isinstance(report, ValidationError):
+                raise
+            inputs: list[str] = []
+            if context.fastmcp_context is not None:
+                tool = await context.fastmcp_context.fastmcp.get_tool(context.message.name)
+                inputs = list((tool.parameters or {}).get("properties", {})) if tool else []
+            raise ToolError(input_error_text(report, inputs)) from None

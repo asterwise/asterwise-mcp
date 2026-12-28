@@ -30,6 +30,7 @@ from input_notes import INPUT_NOTES
 from models import ResponseFormat
 from observability import HANDLED_LOGGER_NAME, capture_tool_failure
 from old_names import without_old_names
+from readable import readable
 
 logger = logging.getLogger("asterwise_mcp.runtime")
 # Stdout only: these lines sit next to an explicit, tagged Sentry capture.
@@ -427,6 +428,11 @@ def ensure_fits(text: str, how_to_narrow: str) -> str:
     )
 
 
+def fits(text: str) -> bool:
+    """True when a chat app takes ``text`` as one tool result."""
+    return len(text) <= RESULT_CHAR_BUDGET
+
+
 def format_tool_result(
     data: dict[str, Any],
     response_format: ResponseFormat,
@@ -466,59 +472,6 @@ def drop_keys(obj: Any, keys: frozenset[str]) -> Any:
     return obj
 
 
-def _inline(obj: Any) -> str:
-    """One-line rendering of a value: ``key value; key value`` for an object."""
-    if obj is None:
-        return "null"
-    if isinstance(obj, bool):
-        return "yes" if obj else "no"
-    if isinstance(obj, dict):
-        if not obj:
-            return "(none)"
-        return "; ".join(
-            f"{k} ({_inline(v)})" if isinstance(v, dict) and v else f"{k} {_inline(v)}"
-            for k, v in obj.items()
-        )
-    if isinstance(obj, list):
-        if not obj:
-            return "(none)"
-        return " | ".join(_inline(v) for v in obj)
-    return str(obj)
-
-
-def row_markdown(title: str, data: dict[str, Any], rows_key: str, row_title_key: str) -> str:
-    """Markdown for a payload that is mostly a long list of similar objects (one per day, say).
-
-    Every field of every row is shown: one heading per row, one line per
-    field, nested objects inline. Lists of objects get one line per item.
-    About half the size of ``structured_markdown`` for the same data.
-    """
-    inner = data.get("data") if isinstance(data.get("data"), dict) else data
-    rows = inner.get(rows_key) if isinstance(inner, dict) else None
-    if not isinstance(rows, list):
-        return structured_markdown(title, data)
-    lines = [f"## {title}", ""]
-    head = {k: v for k, v in inner.items() if k != rows_key}
-    if head:
-        lines.append(_inline(head))
-        lines.append("")
-    for row in rows:
-        if not isinstance(row, dict):
-            lines.append(f"- {_inline(row)}")
-            continue
-        lines.append(f"### {row.get(row_title_key, '')}")
-        for k, v in row.items():
-            if k == row_title_key:
-                continue
-            if isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
-                lines.append(f"- {k}:")
-                lines.extend(f"  - {_inline(x)}" for x in v)
-            else:
-                lines.append(f"- {k}: {_inline(v)}")
-        lines.append("")
-    return "\n".join(lines)
-
-
 def is_id_twin(key: str, siblings: dict[str, Any]) -> bool:
     """True for ``planet_id`` beside ``planet``, ``type_ids`` beside ``types``: the name says the same."""
     if key.endswith("_ids"):
@@ -546,39 +499,4 @@ def structured_markdown(
     fields whose name alone would mislead a reader (the key itself, and the
     JSON output, are unchanged).
     """
-    lines = [f"## {title}", ""]
-    lines.append(_md_value(data, labels=labels or {}))
-    return "\n".join(lines)
-
-
-def _md_value(obj: Any, depth: int = 0, labels: dict[str, str] | None = None) -> str:
-    labels = labels or {}
-    indent = "  " * depth
-    if obj is None:
-        return "*null*"
-    if isinstance(obj, bool):
-        return "Yes" if obj else "No"
-    if isinstance(obj, (int, float, str)):
-        return str(obj)
-    if isinstance(obj, dict):
-        parts: list[str] = []
-        for k, v in obj.items():
-            label = labels.get(str(k)) or str(k).replace("_", " ").title()
-            if isinstance(v, (dict, list)):
-                parts.append(f"{indent}- **{label}**")
-                parts.append(_md_value(v, depth + 1, labels))
-            else:
-                parts.append(f"{indent}- **{label}**: {_md_value(v, depth, labels)}")
-        return "\n".join(parts)
-    if isinstance(obj, list):
-        if not obj:
-            return f"{indent}*(empty)*"
-        parts = []
-        for i, item in enumerate(obj):
-            if isinstance(item, dict):
-                parts.append(f"{indent}- **Item {i + 1}**")
-                parts.append(_md_value(item, depth + 1, labels))
-            else:
-                parts.append(f"{indent}- {_md_value(item, depth, labels)}")
-        return "\n".join(parts)
-    return str(obj)
+    return f"## {title}\n\n{readable(data, labels)}"
