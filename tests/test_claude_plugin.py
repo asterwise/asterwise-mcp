@@ -76,7 +76,10 @@ def test_manifest_has_what_the_directory_reads() -> None:
         "termsOfServiceUrl",
     ):
         assert MANIFEST[field].startswith("https://")
-    assert (PLUGIN / MANIFEST["icon"]).is_file()
+    # One logo everywhere; the phone apps need the width and height in the file.
+    icon = (PLUGIN / MANIFEST["icon"]).read_text(encoding="utf-8")
+    assert icon == (ROOT / "assets" / "logo.svg").read_text(encoding="utf-8")
+    assert re.search(r'<svg [^>]*width="\d+" height="\d+"', icon)
 
 
 def test_connector_is_the_same_as_the_server_config() -> None:
@@ -99,7 +102,7 @@ def test_folder_holds_only_the_files_we_publish() -> None:
         ".mcp.json",
         "LICENSE",
         "README.md",
-        ".claude-plugin/icon.png",
+        ".claude-plugin/icon.svg",
     }
 
 
