@@ -189,27 +189,6 @@ def test_oauth_on_initialize_predicate_edge_cases():
     assert srv._public_mcp_methods_only(_rpc("tools/list", params={"clientInfo": {"name": "cursor"}}))
 
 
-class _SessionApp(_Recorder):
-    """Recorder that answers like the MCP app, with a session id header."""
-
-    def __init__(self, session_id="sess-1"):
-        super().__init__()
-        self.session_id = session_id
-
-    async def __call__(self, scope, receive, send):
-        self.called = True
-        while True:
-            m = await receive()
-            if not m.get("more_body", False):
-                break
-        await send({
-            "type": "http.response.start",
-            "status": 200,
-            "headers": [(b"content-type", b"application/json"), (b"mcp-session-id", self.session_id.encode())],
-        })
-        await send({"type": "http.response.body", "body": b"{}", "more_body": False})
-
-
 def _records(caplog, message):
     return [r for r in caplog.records if r.getMessage() == message]
 
@@ -217,13 +196,12 @@ def _records(caplog, message):
 @pytest.mark.asyncio
 async def test_initialize_logs_client_and_outcome(caplog):
     caplog.set_level("INFO", logger="asterwise_mcp.server")
-    app = srv.APIKeyASGIWrapper(_SessionApp("sess-log-1"))
+    app = srv.APIKeyASGIWrapper(_Recorder())
     await _run(app, _scope(headers={"User-Agent": "Glama/1"}), _initialize("glama-check"))
     (rec,) = _records(caplog, "mcp_client_initialize")
     assert rec.client_name == "glama-check" and rec.client_version == "1"
     assert rec.protocol_version == "2025-06-18"
     assert rec.authenticated is False and rec.status == 200 and rec.user_agent == "Glama/1"
-    assert srv._MCP_SESSION_CLIENTS["sess-log-1"]["client_name"] == "glama-check"
 
 
 @pytest.mark.asyncio
@@ -239,16 +217,14 @@ async def test_authenticated_initialize_logged_and_body_replayed(caplog):
 
 
 @pytest.mark.asyncio
-async def test_anonymous_tools_call_challenge_attributed_to_session_client(caplog):
+async def test_anonymous_tools_call_challenge_names_the_app(caplog):
     caplog.set_level("INFO", logger="asterwise_mcp.server")
-    await _run(srv.APIKeyASGIWrapper(_SessionApp("sess-log-2")), _scope(), _initialize("some-ide"))
-    caplog.clear()
     rec_app = _Recorder()
     body = _rpc("tools/call", params={"name": "asterwise_get_natal_chart", "arguments": {}})
-    status, _ = await _run(srv.APIKeyASGIWrapper(rec_app), _scope(headers={"Mcp-Session-Id": "sess-log-2"}), body)
+    status, _ = await _run(srv.APIKeyASGIWrapper(rec_app), _scope(headers={"User-Agent": "some-ide/2.1 (cli)"}), body)
     assert status == 401 and not rec_app.called
     (rec,) = _records(caplog, "mcp_auth_challenge")
-    assert rec.client_name == "some-ide" and rec.session_client_known is True
+    assert rec.client_name == "some-ide" and rec.client_version == "2.1"
     assert rec.rpc_methods == ["tools/call"] and rec.http_method == "POST"
 
 
@@ -263,20 +239,12 @@ async def test_cursor_initialize_challenge_logged(caplog):
 
 
 @pytest.mark.asyncio
-async def test_unknown_session_get_challenge_logged_without_client(caplog):
+async def test_get_challenge_without_user_agent_is_logged(caplog):
     caplog.set_level("INFO", logger="asterwise_mcp.server")
-    await _run(srv.APIKeyASGIWrapper(_Recorder()), _scope(method="GET", headers={"Mcp-Session-Id": "nope"}), b"")
+    await _run(srv.APIKeyASGIWrapper(_Recorder()), _scope(method="GET"), b"")
     (rec,) = _records(caplog, "mcp_auth_challenge")
-    assert rec.client_name is None and rec.session_client_known is False
-    assert rec.http_method == "GET" and rec.has_session is True and rec.rpc_methods == []
-
-
-def test_session_client_map_is_bounded(monkeypatch):
-    monkeypatch.setattr(srv, "_MCP_SESSION_CLIENTS_MAX", 3)
-    monkeypatch.setattr(srv, "_MCP_SESSION_CLIENTS", srv.OrderedDict())
-    for i in range(5):
-        srv._remember_session_client(f"s{i}", {"client_name": str(i)})
-    assert list(srv._MCP_SESSION_CLIENTS) == ["s2", "s3", "s4"]
+    assert rec.client_name is None and rec.client_version is None
+    assert rec.http_method == "GET" and rec.rpc_methods == []
 
 
 def test_initialize_client_tolerates_odd_shapes():
