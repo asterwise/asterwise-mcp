@@ -113,7 +113,31 @@ def _lk_remedies_md(data: dict[str, Any]) -> str:
 NOT_WORKED_OUT = frozenset({"dasha_active", "dasha_note"})
 
 
+def _one_house_note(data: dict[str, Any]) -> dict[str, Any]:
+    """The chart with one plain line about the two house counts in place of a long note for every planet."""
+    answer = data.get("data")
+    planets = answer.get("planets") if isinstance(answer, dict) else None
+    if not isinstance(planets, list) or not all(isinstance(p, dict) and "bhava_chalit_house" in p for p in planets):
+        return data
+    counted = [(p.get("planet"), p.get("rasi_house", p.get("house")), p["bhava_chalit_house"]) for p in planets]
+    differ = [f"{name} ({by_sign} and {by_degree})" for name, by_sign, by_degree in counted if by_degree is not None and by_sign != by_degree]
+    extra = {"house_system_note"}
+    if all(p.get("rasi_house") == p.get("house") for p in planets):
+        extra.add("rasi_house")  # the same number under a second name
+    shown: dict[str, Any] = {}
+    for key, value in answer.items():
+        shown[key] = [{k: v for k, v in p.items() if k not in extra} for p in planets] if key == "planets" else value
+        if key == "planets" and differ:
+            shown["house_and_bhava_chalit"] = (
+                "House counts by sign, Bhava Chalit counts by the degree of the ascendant. They differ for "
+                f"{', '.join(differ)}. By tradition, the house by sign is used for aspects and yogas, "
+                "and the Bhava Chalit house for the results of the house."
+            )
+    return {**data, "data": shown}
+
+
 def _natal_table_md(data: dict[str, Any]) -> str:
+    data = _one_house_note(data)
     planets = data.get("planets") or data.get("positions")
     if planets is None and isinstance(data.get("chart"), dict):
         planets = data["chart"].get("planets")
