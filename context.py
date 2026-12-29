@@ -33,3 +33,20 @@ def set_request_client_ip(ip: Optional[str]) -> None:
 def get_request_client_ip() -> Optional[str]:
     """Return the caller's address for the current request, if middleware set one."""
     return _client_ip_var.get()
+
+
+# How long one call may wait for a per-minute limit to open again. Its window is
+# a clock minute, so up to a minute can pass. Apps give up on a slow tool at
+# different times; the default suits any of them.
+DEFAULT_LIMIT_WAIT = 25.0
+_limit_wait_var: ContextVar[float] = ContextVar("limit_wait", default=DEFAULT_LIMIT_WAIT)
+
+
+def set_request_limit_wait(seconds: float) -> None:
+    """Called by middleware with the wait the calling app allows."""
+    _limit_wait_var.set(seconds)
+
+
+def get_request_limit_wait() -> float:
+    """Seconds this request may spend waiting for a per-minute limit."""
+    return _limit_wait_var.get()

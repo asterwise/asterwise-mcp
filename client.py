@@ -20,7 +20,7 @@ from errors import (
     map_http_status_to_message,
 )
 from auth import forwarded_client_ip_headers
-from context import get_request_client_ip
+from context import get_request_client_ip, get_request_limit_wait
 
 logger = logging.getLogger("asterwise_mcp")
 
@@ -84,6 +84,12 @@ def _seconds(value: Any) -> int | None:
     except (TypeError, ValueError):
         return None
     return seconds if seconds > 0 else None
+
+
+def _limit_delay(response: httpx.Response, attempt: int) -> float:
+    """Seconds until a refused call can work, spread a little so waiting calls do not return together."""
+    seconds = _seconds(response.headers.get("Retry-After"))
+    return (BASE_DELAY * (2**attempt) if seconds is None else float(seconds)) + random.uniform(0, 0.5)
 
 
 def _error_code(response: httpx.Response) -> str | None:
@@ -206,6 +212,7 @@ class AsterwiseClient:
         # see the user and not this server's egress address.
         headers.update(forwarded_client_ip_headers(get_request_client_ip()))
         last_error: BaseException | None = None
+        waited = 0.0
 
         logger.info(
             "upstream_request",
@@ -230,15 +237,17 @@ class AsterwiseClient:
                     self._raise_for_status(response)
 
                 if response.status_code == 429:
-                    # The monthly limit does not lift for weeks; retrying it
-                    # only repeats the refusal.
-                    if attempt < MAX_RETRIES and _error_code(response) != MONTHLY_LIMIT_CODE:
-                        ra = response.headers.get("Retry-After")
-                        try:
-                            delay = float(ra) if ra is not None else BASE_DELAY * (2**attempt)
-                        except (TypeError, ValueError):
-                            delay = BASE_DELAY * (2**attempt)
-                        delay = min(delay + random.uniform(0, 0.5), MAX_DELAY)
+                    # The monthly limit does not lift for weeks. The per-minute
+                    # ones open at the next clock minute, which the API gives in
+                    # Retry-After: a try before that is refused again, so wait
+                    # exactly that long, or answer now when it is too long.
+                    delay = _limit_delay(response, attempt)
+                    if (
+                        attempt < MAX_RETRIES
+                        and _error_code(response) != MONTHLY_LIMIT_CODE
+                        and waited + delay <= get_request_limit_wait()
+                    ):
+                        waited += delay
                         logger.warning(
                             "upstream_retry",
                             extra={

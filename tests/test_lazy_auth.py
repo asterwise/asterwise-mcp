@@ -149,9 +149,9 @@ def _initialize(client_name):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("client_name", ["cursor-vscode", "Cursor", " CURSOR "])
-async def test_cursor_initialize_gets_oauth_challenge(client_name):
-    # Cursor only starts OAuth when initialize itself is refused.
+@pytest.mark.parametrize("client_name", ["cursor-vscode", "Cursor", " CURSOR ", "Anthropic/ClaudeAI", "claude-code"])
+async def test_cursor_and_claude_initialize_get_oauth_challenge(client_name):
+    # Cursor only starts OAuth when initialize itself is refused; Claude then asks before the first question.
     rec = _Recorder()
     app = srv.APIKeyASGIWrapper(rec)
     status, headers = await _run(app, _scope(), _initialize(client_name))

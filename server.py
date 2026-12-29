@@ -23,7 +23,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from auth import forwarded_client_ip_headers
 from client_address import caller_ip as visitor_ip
-from context import set_request_api_key, set_request_client_ip
+from context import DEFAULT_LIMIT_WAIT, set_request_api_key, set_request_client_ip, set_request_limit_wait
 from middleware.body_limit import BodyLimitASGIWrapper
 from middleware.security_headers import SecurityHeadersASGIWrapper
 
@@ -41,6 +41,7 @@ from auth import TOKEN_TTL, create_token, looks_like_jwt, resolve_bearer_token
 from client import get_client
 from errors import AsterwiseAPIError
 from input_errors import ReadableInputErrors
+from input_shapes import TidyInputs
 from tool_list import CompactToolList
 from tools import (
     angel_numbers, crystals, dasha, dreams, horoscope, matchmaking, natal,
@@ -150,7 +151,15 @@ _PUBLIC_MCP_BODY_LIMIT = 64 * 1024
 # `cursor-agent mcp login` reports success without a token. They get the 401
 # challenge on initialize, like any server without lazy auth. Matched on
 # clientInfo.name, lowercased: "cursor-vscode" (IDE) and "cursor" (CLI).
-OAUTH_ON_INITIALIZE_CLIENTS = frozenset({"cursor", "cursor-vscode"})
+#
+# Claude too: every tool here needs an account, so a person who connected
+# without signing in only saw the first question fail. Asked at the start, Claude
+# shows its Connect button before it offers the tools.
+OAUTH_ON_INITIALIZE_CLIENTS = frozenset({"cursor", "cursor-vscode", "anthropic/claudeai", "claude-code"})
+
+# Claude waits 240 seconds for a tool (claude.com/docs/connectors/building), so a
+# call over the per-minute limit can wait for the next minutes instead of failing.
+_LIMIT_WAIT = {"anthropic/claudeai": 125.0, "claude-user": 125.0, "claude-code": 125.0}
 
 
 def _requires_oauth_on_initialize(msg: dict) -> bool:
@@ -376,6 +385,7 @@ class APIKeyASGIWrapper:
                 mcp_client_version=known.get("client_version"),
                 mcp_authenticated=api_key is not None,
             )
+            set_request_limit_wait(_LIMIT_WAIT.get((known.get("client_name") or "").lower(), DEFAULT_LIMIT_WAIT))
 
         if (
             api_key is None
@@ -672,6 +682,7 @@ class _RenamedToolMiddleware(Middleware):
 mcp.add_middleware(_RenamedToolMiddleware())
 mcp.add_middleware(CompactToolList())
 mcp.add_middleware(ReadableInputErrors())
+mcp.add_middleware(TidyInputs())
 
 
 def _register_tools() -> None:

@@ -8,6 +8,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
+import context
+import server
 from client import AsterwiseClient, safe_segment
 from errors import AsterwiseAPIError
 
@@ -135,10 +137,59 @@ class TestClientErrorMapping:
             with patch("client.asyncio.sleep", new_callable=AsyncMock):
                 with pytest.raises(AsterwiseAPIError) as exc:
                     await client.get("/test", "key")
-        assert mock_http.request.await_count == 4  # unchanged: the first try and three retries
+        assert mock_http.request.await_count == 1  # 60 seconds is more than most apps wait
         text = str(exc.value)
         assert f"{phrase} ({code})" in text
         assert "Wait 60 seconds" in text
+        await client.close()
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("allowed", "retry_after", "tries", "slept"),
+        [
+            (None, "20", 2, 1),  # any app: opens again in time
+            (None, "40", 1, 0),  # any app: too long, so say it at once
+            (125.0, "50", 2, 1),  # Claude waits for the next minute
+        ],
+    )
+    async def test_minute_limit_waits_as_long_as_the_app_allows(
+        self, client: AsterwiseClient, allowed: float | None, retry_after: str, tries: int, slept: int
+    ) -> None:
+        await client.open()
+        refused, ok = self._limit_response("burst_limit_exceeded", retry_after), self._mock_response(200)
+        ok.json.return_value = {"data": 1}
+        mock_http = MagicMock()
+        mock_http.request = AsyncMock(side_effect=[refused, ok])
+        token = context._limit_wait_var.set(allowed or context.DEFAULT_LIMIT_WAIT)
+        try:
+            with patch.object(client, "_client", return_value=mock_http):
+                with patch("client.asyncio.sleep", new_callable=AsyncMock) as sleep:
+                    if tries == 2:
+                        assert await client.get("/test", "key") == {"data": 1}
+                    else:
+                        with pytest.raises(AsterwiseAPIError, match=f"Wait {retry_after} seconds"):
+                            await client.get("/test", "key")
+        finally:
+            context._limit_wait_var.reset(token)
+        assert mock_http.request.await_count == tries and sleep.await_count == slept
+        if slept:
+            assert float(retry_after) <= sleep.await_args.args[0] <= float(retry_after) + 0.5
+        await client.close()
+
+    @pytest.mark.asyncio
+    async def test_minute_limit_never_waits_longer_than_claude_does(self, client: AsterwiseClient) -> None:
+        await client.open()
+        mock_http = MagicMock()
+        mock_http.request = AsyncMock(return_value=self._limit_response("burst_limit_exceeded", "60"))
+        token = context._limit_wait_var.set(max(server._LIMIT_WAIT.values()))
+        try:
+            with patch.object(client, "_client", return_value=mock_http):
+                with patch("client.asyncio.sleep", new_callable=AsyncMock) as sleep:
+                    with pytest.raises(AsterwiseAPIError, match="Per-minute limit reached"):
+                        await client.get("/test", "key")
+        finally:
+            context._limit_wait_var.reset(token)
+        assert sleep.await_count == 2 and sum(c.args[0] for c in sleep.await_args_list) < 240
         await client.close()
 
     @pytest.mark.asyncio
