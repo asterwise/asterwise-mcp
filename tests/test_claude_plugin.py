@@ -117,6 +117,23 @@ def test_skill_front_matter(path: Path) -> None:
     assert not re.search(r":\s|\s#|^[^A-Za-z]", front["description"])
 
 
+@pytest.mark.parametrize(
+    ("skill", "words"),
+    [
+        ("kundli-matching", ["kundli", "marriage", "guna milan"]),
+        ("numerology", ["numerology", "Life Path", "mulank", "bhagyank", "lucky number"]),
+        ("panchang-and-muhurta", ["panchang", "Rahu Kaal"]),
+        ("tarot", ["tarot reading", "card of the day", "yes or no", "love", "career"]),
+        ("vedic-birth-chart", ["kundli", "janam patri", "birth chart"]),
+        ("western-astrology", ["Western", "birth chart", "rising sign"]),
+    ],
+)
+def test_main_words_stand_where_the_directory_search_reads(skill: str, words: list[str]) -> None:
+    # The listing shows and searches only the first 200 characters of a skill's description.
+    start = _front_matter(PLUGIN / "skills" / skill / "SKILL.md")["description"][:200]
+    assert [word for word in words if word not in start] == []
+
+
 @pytest.mark.parametrize("path", SKILLS, ids=lambda path: path.parent.name)
 async def test_skill_names_only_real_tools_and_arguments(
     path: Path, tools: dict[str, dict[str, list[str]]]
@@ -202,7 +219,7 @@ async def test_readme_is_a_listing_page(tools: dict[str, dict[str, list[str]]]) 
         "the directory shows the README as the description"
     )
     assert re.findall(r"(\d+) tools", README) == [str(len(tools))]
-    assert len(SKILLS) == 4 and "**Four skills**" in README
+    assert len(SKILLS) == 6 and "**Six skills**" in README
     assert (
         "https://mcp.asterwise.com/mcp" in README
         and "https://asterwise.com/privacy/" in README

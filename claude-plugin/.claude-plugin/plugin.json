@@ -1,8 +1,8 @@
 {
   "name": "asterwise",
   "displayName": "Asterwise: Vedic & Western Astrology",
-  "version": "1.0.5",
-  "description": "Kundli, birth charts, marriage matching and panchang, explained in plain words. Includes the Asterwise connector.",
+  "version": "1.0.6",
+  "description": "Kundli, birth charts, marriage matching, panchang, numerology and tarot, explained in plain words. Includes the Asterwise connector.",
   "author": {
     "name": "Asterwise Labs Private Limited",
     "email": "support@asterwise.com",
@@ -11,7 +11,7 @@
   "homepage": "https://asterwise.com/mcp/",
   "repository": "https://github.com/asterwise/asterwise-mcp",
   "license": "MIT",
-  "keywords": ["astrology", "vedic-astrology", "western-astrology", "kundli", "birth-chart", "kundli-matching", "panchang", "muhurta", "horoscope"],
+  "keywords": ["astrology", "vedic-astrology", "western-astrology", "kundli", "birth-chart", "kundli-matching", "panchang", "muhurta", "horoscope", "numerology", "tarot"],
   "icon": "./.claude-plugin/icon.svg",
   "documentationUrl": "https://docs.asterwise.com/guides/mcp-setup/",
   "supportUrl": "https://asterwise.com/contact/",
