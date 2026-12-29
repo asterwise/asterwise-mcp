@@ -1,6 +1,6 @@
 ---
 name: numerology
-description: Give a numerology reading (अंक ज्योतिष) from a name or a birth date. Use when the user asks for their Life Path, mulank or bhagyank (मूलांक, भाग्यांक), lucky number, personal year, name number or spelling, an angel number such as 1111, a Lo Shu grid, a numerology match between two people, or the number of a mobile, a vehicle or a business name. Uses Asterwise.
+description: Give a numerology reading (अंक ज्योतिष) from a name or a birth date. Use when the user asks for their Life Path, mulank or bhagyank (मूलांक, भाग्यांक), lucky number, angel number such as 1111, personal year, name number or spelling, Lo Shu grid, a numerology match between two people, or the number of a mobile, a vehicle or a business name. Uses Asterwise.
 ---
 
 # Numerology

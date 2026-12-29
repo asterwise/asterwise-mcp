@@ -120,12 +120,12 @@ def test_skill_front_matter(path: Path) -> None:
 @pytest.mark.parametrize(
     ("skill", "words"),
     [
-        ("kundli-matching", ["kundli", "marriage", "guna milan"]),
-        ("numerology", ["numerology", "Life Path", "mulank", "bhagyank", "lucky number"]),
-        ("panchang-and-muhurta", ["panchang", "Rahu Kaal"]),
+        ("kundli-matching", ["kundli", "marriage", "guna milan", "Mangal dosha", "porutham", "horoscope", "compatibility"]),
+        ("numerology", ["numerology", "Life Path", "mulank", "bhagyank", "lucky number", "angel number"]),
+        ("panchang-and-muhurta", ["panchang", "Rahu Kaal", "choghadiya", "festival", "vrat", "eclipse", "shubh muhurat"]),
         ("tarot", ["tarot reading", "card of the day", "yes or no", "love", "career"]),
-        ("vedic-birth-chart", ["kundli", "janam patri", "birth chart"]),
-        ("western-astrology", ["Western", "birth chart", "rising sign"]),
+        ("vedic-birth-chart", ["birth chart", "kundli", "janam patri", "dasha", "Sade Sati", "manglik", "rashifal", "jyotish"]),
+        ("western-astrology", ["Western", "birth chart", "rising sign", "transits", "synastry", "zodiac", "daily", "Sun sign horoscope"]),
     ],
 )
 def test_main_words_stand_where_the_directory_search_reads(skill: str, words: list[str]) -> None:

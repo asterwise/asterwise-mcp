@@ -1,6 +1,6 @@
 ---
 name: vedic-birth-chart
-description: Read one person's Vedic (Indian) birth chart (kundli) with lagna, rashi, nakshatra and dasha. Use when the user asks for a kundli, kundali or janam patri (कुंडली), a birth chart without saying which kind, their lagna, rashi, nakshatra or current dasha, Sade Sati, whether they are manglik or have another dosha, yogas, how the planets affect them now or in the coming year by Vedic astrology, or a rashifal (Moon sign horoscope). Uses Asterwise.
+description: Read a Vedic birth chart (kundli, janam patri, कुंडली) with lagna, rashi, nakshatra and dasha. Also Sade Sati, manglik or other dosha, and a rashifal (Moon sign horoscope). Use for jyotish questions about one person, when the user asks for a kundli, kundali or janam patri, a birth chart without saying which kind, their lagna, rashi, nakshatra or current dasha, Sade Sati, whether they are manglik or have another dosha, yogas, or how the planets affect them now or in the coming year by Vedic astrology. Uses Asterwise.
 ---
 
 # Vedic birth chart

@@ -1,6 +1,6 @@
 ---
 name: tarot
-description: Give a tarot reading (टैरो) with cards drawn at random. Use when the user asks for a tarot reading, the tarot card of the day, a yes or no from the cards, a love or career reading, past, present and future, a Celtic Cross, or what a tarot card means, also for cards that they drew themselves. Uses Asterwise.
+description: Give a tarot reading (टैरो) with cards drawn at random. Use when the user asks for a tarot reading, the tarot card of the day, a yes or no tarot card, a love or career tarot, past, present and future, a Celtic Cross, or what a tarot card means, also for cards that they drew themselves. Uses Asterwise.
 ---
 
 # Tarot
