@@ -10,6 +10,7 @@ import mcp.types as mcp_types
 from pydantic import Field
 
 from client import get_client
+from errors import AsterwiseAPIError
 from models import ResponseFormat
 from tools import panchanga_texts as texts
 from runtime import (
@@ -31,6 +32,25 @@ class FestivalCategory(str, Enum):
 
 # The API gives this period under both names (the same times); it is shown once.
 TAMIL_MARKDOWN_LABELS = {"yamagandam": "Yamagandam (in Tamil: Emagandam)"}
+
+
+def _no_place(query: str, country: str | None) -> dict[str, Any]:
+    """A place search without a match, in the shape of any other place search."""
+    narrower = f", or search without the country '{country}'" if country else ""
+    return {
+        "success": True,
+        "message": "success",
+        "data": {
+            "query": query,
+            "count": 0,
+            "ambiguous": False,
+            "results": [],
+            "tip": (
+                f"No place found for '{query}'. Check the spelling, add the state or country{narrower}, "
+                "or ask for the nearest larger town. Do not guess the coordinates."
+            ),
+        },
+    }
 
 
 def register(mcp: FastMCP) -> None:
@@ -151,7 +171,12 @@ def register(mcp: FastMCP) -> None:
             params: dict[str, Any] = {"q": query, "limit": limit}
             if country:
                 params["country"] = country
-            data = await get_client().get("/v1/utils/geocode", api_key, params, timeout=15.0)
+            try:
+                data = await get_client().get("/v1/utils/geocode", api_key, params, timeout=15.0)
+            except AsterwiseAPIError as exc:
+                if exc.error_code != "city_not_found":
+                    raise
+                data = _no_place(query, country)  # the search worked; it has no match
             return format_tool_result(
                 data,
                 response_format,
