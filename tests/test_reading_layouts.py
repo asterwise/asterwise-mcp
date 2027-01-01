@@ -56,9 +56,9 @@ def test_a_second_verdict_is_told_for_every_planet_or_for_none():
     answer = copy.deepcopy(GOCHAR)  # Mars: favorable, and unfavorable by the house alone
     answer["data"]["transits"][2] |= {"quality": "favorable", "house_rule_quality": "favorable"}
     md = gochar_md(answer)
-    head = next(line for line in md.splitlines() if line.startswith("|") and "Verdict By House Alone" in line)
-    column = [cell.strip() for cell in head.split("|")].index("Verdict By House Alone")
-    rows = [line.split("|")[column].strip() for line in md.splitlines() if re.match(r"\| (Sun|Mars|Venus) \|", line)]
+    table = [[cell.strip() for cell in line.split("|")] for line in md.splitlines() if line.strip().startswith("|")]
+    column = table[0].index("Verdict By House Alone")
+    rows = [row[column] for row in table if row[1] in ("Sun", "Mars", "Venus")]
     assert rows == ["unfavorable", "unfavorable", "favorable"]
     answer["data"]["transits"][1]["house_rule_quality"] = "favorable"
     assert "Verdict By House Alone" not in gochar_md(answer)
