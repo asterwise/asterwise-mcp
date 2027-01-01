@@ -140,6 +140,41 @@ _MONTH_NARROW = (
 )
 
 
+# ─── Small answers ─────────────────────────────────────────────────────────
+# With compact=true the API says every fact once: a value that most rows share
+# is in data.defaults, rules are numbered in data.rules, and ids that only
+# repeat a name are left out. JSON always asks for it. Text asks for it only
+# where the text gets shorter (measured 2027-01-01: events -76%, daily
+# transits -58%, composite -12%); the other texts already leave out repeats
+# and would grow, and the weekly and monthly layout above reads the full answer.
+_SMALL_TEXT = frozenset({"/v1/western/events", "/v1/western/transits/daily", "/v1/western/composite"})
+_SMALL_JSON_NOTE = (
+    "response_format=json is the API's compact answer: nothing is lost, and nothing is said twice. A field left out "
+    "of a row has the value in data.defaults, and an id that only repeats the name in small letters is left out. "
+    "Every rule: https://docs.asterwise.com/reference/compact-answers/\n"
+)
+_HOW_TO_READ = "A value left out of a row is the one under Defaults. A rule number is explained under Rules."
+
+
+async def _post_small(
+    path: str, api_key: str, body: dict[str, Any], response_format: ResponseFormat, *, timeout: float
+) -> dict[str, Any]:
+    """POST, asking for the compact answer where it is the shorter one."""
+    if response_format == ResponseFormat.JSON or path in _SMALL_TEXT:
+        body = {**body, "compact": True}
+    return await get_client().post(path, api_key, body, timeout=timeout)
+
+
+def _small_text(title: str, payload: dict[str, Any]) -> str:
+    """Text for a compact answer, with one line on how to read what was left out."""
+    text = structured_markdown(title, payload)
+    data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+    if not data.get("defaults") and not data.get("rules"):
+        return text
+    note = _HOW_TO_READ if data.get("rules") else _HOW_TO_READ.split(". ")[0] + "."
+    return text.replace("\n\n", f"\n\n{note}\n\n", 1)
+
+
 def register(mcp: FastMCP) -> None:
 
     # ─── Natal ────────────────────────────────────────────────────
@@ -213,11 +248,10 @@ def register(mcp: FastMCP) -> None:
             "mean Black Moon Lilith (the Moon's mean apogee) and Chiron, kept apart from planets and left out of aspects and element counts:\n"
             "  id, name, longitude (float), sign, sign_index (int 0–11), degree_in_sign (float), house (int 1–12), "
             "is_retrograde (bool — the mean nodes always are), speed (float, degrees per day)\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json serialises the complete response as indented JSON — use this "
-            "for programmatic parsing, typed clients, and downstream tool chaining.\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
             "response_format=markdown renders the same data as a human-readable natal report.\n"
-            "Both modes return identical underlying data.\n\n"
+            "Both modes hold the same facts.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "MEDIUM_COMPUTE (~300ms)\n\n"
             "SECTION: ERROR CONTRACT\n"
@@ -251,8 +285,8 @@ def register(mcp: FastMCP) -> None:
         """Western tropical natal chart."""
         async with tool_guard("asterwise_get_western_natal"):
             api_key = await require_api_key(ctx)
-            data = await get_client().post(
-                "/v1/western/natal", api_key, birth.to_api_dict(), timeout=20.0
+            data = await _post_small(
+                "/v1/western/natal", api_key, birth.to_api_dict(), response_format, timeout=20.0
             )
             return format_tool_result(
                 data, response_format,
@@ -498,10 +532,10 @@ def register(mcp: FastMCP) -> None:
             "exact_at (string — UTC moment the aspect is exact, ISO with Z; null if none within 30 days), "
             "days_to_exact (float — days from the snapshot to exact_at, negative = already past)\n"
             "data.total_aspects\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json serialises the complete response as indented JSON.\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
             "response_format=markdown renders the same data as a human-readable report.\n"
-            "Both modes return identical underlying data.\n\n"
+            "Both modes hold the same facts.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "MEDIUM_COMPUTE (~400ms)\n\n"
             "SECTION: ERROR CONTRACT\n"
@@ -537,12 +571,12 @@ def register(mcp: FastMCP) -> None:
                 body["snapshot_time"] = snapshot_time
             if snapshot_timezone:
                 body["snapshot_timezone"] = snapshot_timezone
-            data = await get_client().post(
-                "/v1/western/transits/daily", api_key, body, timeout=20.0
+            data = await _post_small(
+                "/v1/western/transits/daily", api_key, body, response_format, timeout=20.0
             )
             return format_tool_result(
                 data, response_format,
-                lambda d: structured_markdown("Daily transits", d),
+                lambda d: _small_text("Daily transits", d),
             )
     @mcp.tool(
         name="asterwise_get_western_transits_weekly",
@@ -567,8 +601,8 @@ def register(mcp: FastMCP) -> None:
             "exact_at / days_to_exact per aspect (see asterwise_get_western_transits_daily).\n"
             "data.days[] — 7 daily transit objects (same shape as daily transits)\n"
             "data.peak_aspects[] — aspects active on 4 or more days\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json serialises the complete response as indented JSON.\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
             "response_format=markdown shows the same facts in one line per planet per day, "
             "each aspect once; only the id fields, which repeat the names, are left out.\n"
             "An answer longer than one chat tool result (140,000 characters) is refused "
@@ -606,8 +640,8 @@ def register(mcp: FastMCP) -> None:
                 body["snapshot_time"] = snapshot_time
             if snapshot_timezone:
                 body["snapshot_timezone"] = snapshot_timezone
-            data = await get_client().post(
-                "/v1/western/transits/weekly", api_key, body, timeout=30.0
+            data = await _post_small(
+                "/v1/western/transits/weekly", api_key, body, response_format, timeout=30.0
             )
             return ensure_fits(
                 format_tool_result(
@@ -639,8 +673,8 @@ def register(mcp: FastMCP) -> None:
             "exact_at / days_to_exact per aspect (see asterwise_get_western_transits_daily).\n"
             "data.days[] — 30 daily transit objects\n"
             "data.peak_aspects[] — aspects active on 10 or more days\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json serialises the complete response as indented JSON.\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
             "response_format=markdown shows the same facts in one line per planet per day, "
             "each aspect once; only the id fields, which repeat the names, are left out.\n"
             "When the json of a month is longer than one chat tool result (140,000 characters), "
@@ -681,8 +715,8 @@ def register(mcp: FastMCP) -> None:
                 body["snapshot_time"] = snapshot_time
             if snapshot_timezone:
                 body["snapshot_timezone"] = snapshot_timezone
-            data = await get_client().post(
-                "/v1/western/transits/monthly", api_key, body, timeout=60.0
+            data = await _post_small(
+                "/v1/western/transits/monthly", api_key, body, response_format, timeout=60.0
             )
             def month(d: dict[str, Any]) -> str:
                 return transit_window_md("Monthly transits", d, "active on 10 or more days")
@@ -717,10 +751,10 @@ def register(mcp: FastMCP) -> None:
             "SECTION: OUTPUT CONTRACT\n"
             "data.aspects[] — person1_planet, person2_planet, type, exact_angle, orb\n"
             "data.total_aspects\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json serialises the complete response as indented JSON.\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
             "response_format=markdown renders the same data as a human-readable report.\n"
-            "Both modes return identical underlying data.\n\n"
+            "Both modes hold the same facts.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "MEDIUM_COMPUTE (~600ms, two natal charts + aspect grid)\n\n"
             "SECTION: ERROR CONTRACT\n"
@@ -749,8 +783,8 @@ def register(mcp: FastMCP) -> None:
                 "person1": person1.to_api_dict_no_house(),
                 "person2": person2.to_api_dict_no_house(),
             }
-            data = await get_client().post(
-                "/v1/western/synastry", api_key, body, timeout=25.0
+            data = await _post_small(
+                "/v1/western/synastry", api_key, body, response_format, timeout=25.0
             )
             return format_tool_result(
                 data, response_format,
@@ -775,8 +809,8 @@ def register(mcp: FastMCP) -> None:
             "data.planets[] — 10 composite planets with name, longitude, sign, degree_in_sign, dignity, dignity_score, dignity_disputed\n"
             "data.ascendant_longitude, data.ascendant_sign, data.ascendant_sign_index (composite Ascendant = midpoint of the two natal Ascendants, the midpoint method; no MC or houses)\n"
             "data.aspects[] — internal aspects within the composite chart: planet_a, planet_b, type, exact_angle, orb (person1_planet/person2_planet = legacy names for planet_a/planet_b)\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json serialises the complete response as indented JSON.\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
             "response_format=markdown renders the same data as a human-readable report.\n"
             "The API returns the two planets of an aspect under two names each; markdown shows planet_a and planet_b, "
             "json also has them as person1_planet and person2_planet.\n\n"
@@ -808,12 +842,12 @@ def register(mcp: FastMCP) -> None:
                 "person1": person1.to_api_dict_no_house(),
                 "person2": person2.to_api_dict_no_house(),
             }
-            data = await get_client().post(
-                "/v1/western/composite", api_key, body, timeout=25.0
+            data = await _post_small(
+                "/v1/western/composite", api_key, body, response_format, timeout=25.0
             )
             return format_tool_result(
                 data, response_format,
-                lambda d: structured_markdown("Composite chart", d),
+                lambda d: _small_text("Composite chart", d),
             )
     @mcp.tool(
         name="asterwise_get_western_compatibility",
@@ -971,10 +1005,10 @@ def register(mcp: FastMCP) -> None:
             "data.return_jd (float — Julian Day of return)\n"
             "data.chart — full Western natal chart at return moment (same shape as asterwise_get_western_natal, "
             "incl. per-planet essential_dignities and chart sect (Sun's true altitude at the return moment and place), both computed for the return chart itself)\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json serialises the complete response as indented JSON.\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
             "response_format=markdown renders the same data as a human-readable report.\n"
-            "Both modes return identical underlying data.\n\n"
+            "Both modes hold the same facts.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "MEDIUM_COMPUTE (~800ms, iterative Sun longitude search)\n\n"
             "SECTION: ERROR CONTRACT\n"
@@ -1003,8 +1037,8 @@ def register(mcp: FastMCP) -> None:
         async with tool_guard("asterwise_get_western_solar_return"):
             api_key = await require_api_key(ctx)
             body = {**birth.to_api_dict_no_house(), "year": year}
-            data = await get_client().post(
-                "/v1/western/solar-return", api_key, body, timeout=30.0
+            data = await _post_small(
+                "/v1/western/solar-return", api_key, body, response_format, timeout=30.0
             )
             return format_tool_result(
                 data, response_format,
@@ -1028,10 +1062,10 @@ def register(mcp: FastMCP) -> None:
             "after_date (optional YYYY-MM-DD) — find next return after this date. Defaults to today.\n\n"
             "SECTION: OUTPUT CONTRACT\n"
             "Same shape as solar return: planet='Moon', natal_longitude, return_utc, return_jd, chart\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json serialises the complete response as indented JSON.\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
             "response_format=markdown renders the same data as a human-readable report.\n"
-            "Both modes return identical underlying data.\n\n"
+            "Both modes hold the same facts.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "MEDIUM_COMPUTE (~500ms)\n\n"
             "SECTION: ERROR CONTRACT\n"
@@ -1061,8 +1095,8 @@ def register(mcp: FastMCP) -> None:
             body = birth.to_api_dict_no_house()
             if after_date:
                 body["after_date"] = after_date
-            data = await get_client().post(
-                "/v1/western/lunar-return", api_key, body, timeout=30.0
+            data = await _post_small(
+                "/v1/western/lunar-return", api_key, body, response_format, timeout=30.0
             )
             return format_tool_result(
                 data, response_format,
@@ -1088,10 +1122,10 @@ def register(mcp: FastMCP) -> None:
             "after_date (optional YYYY-MM-DD) — defaults to today.\n\n"
             "SECTION: OUTPUT CONTRACT\n"
             "Same shape as solar return: planet name, natal_longitude, return_utc, return_jd, chart\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json serialises the complete response as indented JSON.\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
             "response_format=markdown renders the same data as a human-readable report.\n"
-            "Both modes return identical underlying data.\n\n"
+            "Both modes hold the same facts.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "SLOW_COMPUTE for outer planets (Jupiter+ return can search years ahead)\n\n"
             "SECTION: ERROR CONTRACT\n"
@@ -1133,8 +1167,8 @@ def register(mcp: FastMCP) -> None:
             body = {**birth.to_api_dict_no_house(), "planet": planet}
             if after_date:
                 body["after_date"] = after_date
-            data = await get_client().post(
-                "/v1/western/planetary-return", api_key, body, timeout=60.0
+            data = await _post_small(
+                "/v1/western/planetary-return", api_key, body, response_format, timeout=60.0
             )
             return format_tool_result(
                 data, response_format,
@@ -1165,10 +1199,10 @@ def register(mcp: FastMCP) -> None:
             "data.progressed_planets[] — 10 objects: name, longitude, sign, degree_in_sign, is_retrograde, dignity, dignity_score, dignity_disputed\n"
             "data.progressed_ascendant, data.progressed_ascendant_sign\n"
             "data.progressed_mc, data.progressed_mc_sign\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json serialises the complete response as indented JSON.\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
             "response_format=markdown renders the same data as a human-readable report.\n"
-            "Both modes return identical underlying data.\n\n"
+            "Both modes hold the same facts.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "MEDIUM_COMPUTE (~400ms)\n\n"
             "SECTION: ERROR CONTRACT\n"
@@ -1199,8 +1233,8 @@ def register(mcp: FastMCP) -> None:
             body = birth.to_api_dict_no_house()
             if target_date:
                 body["target_date"] = target_date
-            data = await get_client().post(
-                "/v1/western/progressions/secondary", api_key, body, timeout=25.0
+            data = await _post_small(
+                "/v1/western/progressions/secondary", api_key, body, response_format, timeout=25.0
             )
             return format_tool_result(
                 data, response_format,
@@ -1229,10 +1263,10 @@ def register(mcp: FastMCP) -> None:
             "data.directed_planets[] — 10 objects: name, natal_longitude, directed_longitude, sign, degree_in_sign, dignity, dignity_score, dignity_disputed\n"
             "data.directed_ascendant, data.directed_ascendant_sign\n"
             "data.directed_mc, data.directed_mc_sign\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json serialises the complete response as indented JSON.\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
             "response_format=markdown renders the same data as a human-readable report.\n"
-            "Both modes return identical underlying data.\n\n"
+            "Both modes hold the same facts.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "MEDIUM_COMPUTE (~400ms)\n\n"
             "SECTION: ERROR CONTRACT\n"
@@ -1263,8 +1297,8 @@ def register(mcp: FastMCP) -> None:
             body = birth.to_api_dict_no_house()
             if target_date:
                 body["target_date"] = target_date
-            data = await get_client().post(
-                "/v1/western/progressions/solar-arc", api_key, body, timeout=25.0
+            data = await _post_small(
+                "/v1/western/progressions/solar-arc", api_key, body, response_format, timeout=25.0
             )
             return format_tool_result(
                 data, response_format,
@@ -1476,8 +1510,9 @@ def register(mcp: FastMCP) -> None:
             "data.eclipses[] — kind (solar|lunar), type (total|annular|hybrid|partial|penumbral), "
             "max_utc, begin_utc, end_utc, sun_longitude, moon_longitude, eclipse_longitude, sign, "
             "sign_index, degree_in_sign, natal_contacts[] (natal_point, natal_longitude, aspect, orb)\n\n"
-            "SECTION: RESPONSE FORMAT\n"
-            "response_format=json — structured. response_format=markdown — readable list.\n\n"
+            "SECTION: RESPONSE FORMAT\n" +
+            _SMALL_JSON_NOTE +
+            "response_format=markdown — readable list.\n\n"
             "SECTION: COMPUTE CLASS\n"
             "MEDIUM_COMPUTE\n\n"
             "SECTION: ERROR CONTRACT\n"
@@ -1515,24 +1550,27 @@ def register(mcp: FastMCP) -> None:
                 b = birth.to_api_dict()
                 body["house_system"] = b.pop("house_system")
                 body["birth"] = b
-            data = await get_client().post("/v1/western/eclipses", api_key, body, timeout=20.0)
+            data = await _post_small(
+                "/v1/western/eclipses", api_key, body, response_format, timeout=20.0
+            )
             return format_tool_result(
                 data, response_format,
                 lambda d: structured_markdown("Eclipses", d),
             )
 
     # ── Lore-era Western tools (2026-10) ─────────────────────────────
-    def _wfmt(compute: str, local: str, upstream: str | None) -> str:
+    def _wfmt(compute: str, local: str, upstream: str | None, small: bool = False) -> str:
         errors = f"INVALID_PARAMS (local): {local}\n"
         if upstream:
             errors += f"INVALID_PARAMS (upstream): {upstream} → 422, surfaces as MCP INTERNAL_ERROR with the API message.\n"
-        return ("SECTION: RESPONSE FORMAT\nresponse_format=json — structured data. response_format=markdown — readable report.\n\n"
+        as_json = _SMALL_JSON_NOTE if small else "response_format=json — structured data. "
+        return (f"SECTION: RESPONSE FORMAT\n{as_json}response_format=markdown — readable report.\n\n"
                 f"SECTION: COMPUTE CLASS\n{compute}\n\n"
                 f"SECTION: ERROR CONTRACT\n{errors}INTERNAL_ERROR: Any upstream API failure → MCP INTERNAL_ERROR\n\n")
 
     # days is bounded 1-31 by the tool schema, so a longer range never reaches the API.
     _W_DAY_FMT = _wfmt("MEDIUM_COMPUTE", "input validation failures.", "a bad date or an unknown timezone")
-    _W_RANGE_FMT = _wfmt("MEDIUM_COMPUTE", "input validation failures; days outside 1-31.", "a bad date or an unknown timezone")
+    _W_RANGE_FMT = _wfmt("MEDIUM_COMPUTE", "input validation failures; days outside 1-31.", "a bad date or an unknown timezone", small=True)
     _W_LOOKUP_FMT = _wfmt("FAST_LOOKUP", "None.", None)
 
     @mcp.tool(
@@ -1604,8 +1642,9 @@ def register(mcp: FastMCP) -> None:
             "SECTION: WHAT THIS TOOL COVERS\nThe backbone for calendars and notifications on the Western track, in time order, UTC and local. Uranus, Neptune and Pluto carry no verdict. No weighting.\n\n"
             "SECTION: WORKFLOW\nBEFORE: asterwise_get_western_natal.\nAFTER: asterwise_get_western_daily_factors — the full picture of one of the days.\n\n"
             "SECTION: INPUT CONTRACT\nbirth — WesternBirthData. from_date (optional YYYY-MM-DD; defaults to today). days (1-31, default 7). target_timezone (optional IANA).\n\n"
-            "SECTION: OUTPUT CONTRACT\ndata.events[] — kind (aspect_exact|ingress|moon_sign|station|void_of_course|moon_phase|eclipse|profection_year), planet, title, time_utc, time_local, "
-            "time_precision, detail{}, verdict, verdict_rule, rule_source, significations[], depends_on_birth_time\ndata.kinds{}\n\n" + _W_RANGE_FMT +
+            "SECTION: OUTPUT CONTRACT\ndata.events[] — kind (aspect_exact|ingress|moon_sign|station|void_of_course|moon_phase|eclipse|profection_year), planet, time_local, time_precision, "
+            "depends_on_birth_time, verdict, rule, and the facts of its kind (natal_point and aspect; from_sign and to_sign; end_utc …). title only when it says more than these.\n"
+            "data.defaults.events{} — the value of a field left out of an event. data.rules{} — text and source of each rule number. data.significations{} — ids by planet\n\n" + _W_RANGE_FMT +
             "SECTION: DO NOT CONFUSE WITH\nasterwise_get_western_transits_monthly — day snapshots, not a timeline of exact moments."
         )), annotations=mcp_types.ToolAnnotations(title="Western Events (date range)", readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False),
     )
@@ -1623,8 +1662,10 @@ def register(mcp: FastMCP) -> None:
                 body["from_date"] = from_date
             if target_timezone:
                 body["target_timezone"] = target_timezone
-            data = await get_client().post("/v1/western/events", api_key, body, timeout=30.0)
-            return format_tool_result(data, response_format, lambda d: structured_markdown("Western events", d))
+            data = await _post_small(
+                "/v1/western/events", api_key, body, response_format, timeout=30.0
+            )
+            return format_tool_result(data, response_format, lambda d: _small_text("Western events", d))
 
     @mcp.tool(
         name="asterwise_get_western_horary",
