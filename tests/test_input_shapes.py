@@ -91,3 +91,17 @@ async def test_a_place_that_is_not_found_is_an_answer(monkeypatch, response_form
             )
     assert not result.is_error
     assert "No place found for 'Qqzzxville'" in result.content[0].text
+
+
+@pytest.mark.asyncio
+async def test_a_whole_state_is_answered_with_the_example_city_of_the_api(monkeypatch):
+    monkeypatch.setenv("ASTERWISE_API_KEY", "aw_test_key")
+    said = ("The query names a whole state, province or country, not a city or town. "
+            "Please name the city or town as well, for example 'Ludhiana, Punjab, India'.")
+    api = MagicMock(get=AsyncMock(side_effect=AsterwiseAPIError(said, status_code=404, error_code="city_not_found")))
+    with patch("tools.panchanga_ext.get_client", return_value=api):
+        async with Client(server.mcp) as client:
+            result = await client.call_tool("asterwise_geocode", {"query": "Punjab"}, raise_on_error=False)
+    text = result.content[0].text
+    assert "'Punjab' is a whole state, province or country" in text and "for example 'Ludhiana, Punjab, India'." in text
+    assert "Check the spelling" not in text

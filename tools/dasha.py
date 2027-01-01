@@ -150,14 +150,20 @@ def _with_range_note(payload: dict[str, Any], note: dict[str, Any] | None) -> di
     return out
 
 
-def _tree_lines(periods: list[Any], depth: int, lines: list[str]) -> None:
-    """Every period at every level, one line each, indented by level."""
+def _tree_lines(periods: list[Any], depth: int, lines: list[str], running: tuple[Any, ...] = ()) -> None:
+    """Every period at every level, one line each, indented by level, with its outlook where the API gives one.
+
+    ``running`` holds the periods of today, one per level, as (planet, start date).
+    """
     for block in periods:
         if not isinstance(block, dict):
             continue
         label = block.get("planet") or block.get("lord") or block.get("name", "—")
         start = year_first(block.get("start") or block.get("start_date") or "")
         end = year_first(block.get("end") or block.get("end_date") or "")
+        now = depth < len(running) and (label, block.get("start_date")) == running[depth]
+        about = f", {block['outlook']}" if isinstance(block.get("outlook"), str) else ""
+        about += " (running now)" if now else ""
         if depth == 0:
             extra = []
             bal = block.get("balance_years", block.get("balance") or block.get("balance_at_birth"))
@@ -167,12 +173,12 @@ def _tree_lines(periods: list[Any], depth: int, lines: list[str]) -> None:
                 extra.append(f"balance at birth: {bal} years")
             if block.get("dasha_start_date"):
                 extra.append(f"Mahadasha began {year_first(block['dasha_start_date'])}")
-            lines.append(f"- **{label}** — {start} → {end}" + (f" ({'; '.join(extra)})" if extra else ""))
+            lines.append(f"- **{label}** — {start} → {end}{about}" + (f" ({'; '.join(extra)})" if extra else ""))
         else:
-            lines.append(f"{'  ' * depth}- {label}: {start} → {end}")
+            lines.append(f"{'  ' * depth}- {label}: {start} → {end}{about}")
         children = block.get("antar") or block.get("children") or block.get("sub_periods") or block.get("sub")
         if isinstance(children, list):
-            _tree_lines(children, depth + 1, lines)
+            _tree_lines(children, depth + 1, lines, running if now else ())
 
 
 def _dasha_tree_md(data: dict[str, Any]) -> str:
@@ -181,22 +187,27 @@ def _dasha_tree_md(data: dict[str, Any]) -> str:
         data = data["data"]
     periods = data.get("periods") or data.get("dasha") or data.get("vimshottari")
     lines = ["## Vimshottari Dasha", ""]
+    if data.get("birth_time_provided") is False:
+        lines += ["**No birth time was given**, so the Moon at sunrise was used. The dates can be off by months or even years.", ""]
+    # What most people ask about comes first: the periods of today, in full.
+    interp = data.get("interpretation")
+    current = [interp.get(k) for k in ("current_mahadasha", "current_antardasha")] if isinstance(interp, dict) else []
+    running = tuple((c.get("planet"), c.get("start_date")) if isinstance(c, dict) else None for c in current)
+    if interp and isinstance(interp, dict):
+        lines += [structured_markdown("Current periods", interp), ""]
     rng = data.get("date_range")
     if isinstance(rng, dict):
         lines.append(f"Periods from {rng.get('from_date')} to {rng.get('to_date')}. {rng.get('note', '')}".rstrip())
         lines.append("")
     if isinstance(periods, list):
-        _tree_lines(periods, 0, lines)
-        lines.append("")
-    # Current-period interpretation is the part worth reading in full; the
-    # per-period essays are generic per planet and are not repeated here.
-    interp = data.get("interpretation")
-    if isinstance(interp, dict) and interp:
-        lines.append(structured_markdown("Current periods", interp))
+        lines += ["## All periods", ""]
+        if any(isinstance(p, dict) and p.get("outlook") for p in periods):
+            lines += ["The word after the dates is the outlook of the period for this chart: good, mixed or slow.", ""]
+        _tree_lines(periods, 0, lines, running)
         lines.append("")
     extras = {
         k: v for k, v in data.items()
-        if k not in ("periods", "dasha", "vimshottari", "interpretation", "date_range")
+        if k not in ("periods", "dasha", "vimshottari", "interpretation", "date_range", "birth_time_provided")
     }
     if extras:
         lines.append(structured_markdown("Details", extras))

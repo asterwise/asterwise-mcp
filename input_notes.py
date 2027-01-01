@@ -25,7 +25,7 @@ _SPANS = (
 _GROOM_FIRST = "The rule is not symmetric: the groom is person1 and the bride is person2."
 
 INPUT_NOTES: dict[str, str] = {
-    "asterwise_get_compatibility": _GROOM_FIRST,
+    "asterwise_get_compatibility": f"{_GROOM_FIRST} For a person given by nakshatra, Mangal dosha is not checked.",
     "asterwise_get_dashakoot": _GROOM_FIRST,
     "asterwise_get_porutham": _GROOM_FIRST,
     "asterwise_get_thirumana_porutham": _GROOM_FIRST,

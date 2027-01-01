@@ -185,6 +185,7 @@ def _mangal(f: _Facts) -> list[Line]:
         order = ("Moon", "Venus", "Lagna")  # the one that needs the birth time last, next to that remark
         where = ", ".join(f"{_th(houses[p])} from {'the ' if p != 'Venus' else ''}{p}" for p in order if houses[p])
         lines.append((f"House of Mars: {where}", LAGNA))
+    said: list[Any] = []  # the cancellations told with their own point
     for ref, house in houses.items() if rows else ():
         rests_on = {"Lagna": LAGNA, "Moon": MOON}.get(ref, FIXED)
         start = f"From {'the ' if ref != 'Venus' else ''}{ref}: Mars in the {_th(house)} house"
@@ -195,9 +196,13 @@ def _mangal(f: _Facts) -> list[Line]:
         if row["mars_house"] != house or set(row) - {"ref", "ref_id", "mars_house", "severity", "cancelled", "cancelled_by"}:
             raise ValueError(row)
         by = row["cancelled_by"] or []
-        state = "not canceled" if not row["cancelled"] else "canceled" if by == every else f"canceled by: {'; '.join(map(_line, by))}"
+        # The dosha stands while one point is canceled: the reason goes with that point. Else it is said once, below.
+        own_reason = bool(by) and (by != every or f.block["present"] is True)
+        said += by if row["cancelled"] and own_reason else []
+        state = "not canceled" if not row["cancelled"] else f"canceled by: {'; '.join(map(_line, by))}" if own_reason else "canceled"
         # A Karka or Simha Lagna cancels it from every point, so "not canceled" needs the Lagna too.
         lines.append((f"{start}; severity {row['severity']}; {state}", LAGNA if not row["cancelled"] or _names_lagna(by) else rests_on))
+    every = [r for r in every if r not in said]
     if any(r not in (d.get("description") or "") for r in every):
         lines.append((f"Canceled by: {'; '.join(map(_line, every))}", _lagna_if(_names_lagna(every))))
     if severity := f.take("severity"):
@@ -500,7 +505,7 @@ def doshas_md(payload: dict[str, Any]) -> str:
     marks = {k: _at_sunrise(k, doshas[k], g) if no_time else FIXED for g, keys in groups.items() for k in keys}
 
     def listed(key: str, group: str) -> str:
-        remarks = [marks[key].strip(" ()")] if marks[key] and group != "absent" else []
+        remarks = [marks[key].strip(" ()")] if marks[key] and group not in ("absent", "present") else []
         if key == "kaal_amrit" and group == "present":
             remarks.append("the mirror of Kaal Sarp, not a dosha")
         if key == "kaal_sarp" and group == "present" and doshas[key].get("needs_birth_time"):
@@ -512,7 +517,10 @@ def doshas_md(payload: dict[str, Any]) -> str:
     def names(group: str, *only: str) -> str:
         return ", ".join(listed(k, group) for k in groups[group] if not only or marks[k] in only)
 
-    lines = ["## Doshas", "", f"- **Present**: {names('present') or 'none'}"]
+    sure, at_sunrise = names("present", FIXED), names("present", MOON)
+    lines = ["## Doshas", "", f"- **Present**: {sure or ('none for certain' if no_time else 'none')}"]
+    if at_sunrise:
+        lines.append(f"- **Present for the Moon at sunrise (the birth time is needed to be sure)**: {at_sunrise}")
     if groups["canceled"]:
         lines.append(f"- **Formed, but canceled**: {names('canceled')}")
     if groups["undecided"]:
@@ -527,7 +535,7 @@ def doshas_md(payload: dict[str, Any]) -> str:
         lines += ["", "**No birth time was given**, so this answer is worked out for sunrise at the birth place on that day. The lines marked "
                   "\"for sunrise only\" depend on the Lagna and are not facts about this person. The Moon moves on during the day "
                   "too: at the real birth time its sign or nakshatra can be different, and with it the lines marked "
-                  "\"for the Moon at sunrise\". Now and then the Sun or another planet also changes sign that day."]
+                  "\"for the Moon at sunrise\". Now and then the Sun or another planet also changes sign that day, or comes so close to the Sun that it is combust."]
 
     for group, state in (("present", "present"), ("canceled", "formed, but canceled"),
                          ("undecided", "not decided without the birth time")):
@@ -549,7 +557,7 @@ def doshas_md(payload: dict[str, Any]) -> str:
         del rest["birth_time_provided"]  # said above, or nothing was missing
     if data is not payload:
         # A notice the API puts beside the data; the two fields every answer has say nothing here.
-        rest |= {k: v for k, v in payload.items() if k not in ("data", "success", "message") and not _is_empty(v)}
+        rest |= {k: v for k, v in payload.items() if k not in ("data", "success") and not (k == "message" and v == "success") and not _is_empty(v)}
     if rest:
         lines.append("")
         lines += [f"- {_sentence(_field(k))}: {_line(v)}" for k, v in rest.items()]

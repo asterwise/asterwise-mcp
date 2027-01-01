@@ -39,6 +39,7 @@ def test_the_manglik_result_of_a_match_is_put_into_the_right_words():
         "both_manglik_balanced": "both partners are Manglik, at the same level",
         "both_manglik_unequal": "both partners are Manglik, at different levels",
         "mismatch": "one partner is Manglik and the other is not",
+        "not_checked": "not checked, because it needs the birth details of both people",
     }
     assert _CODES["exception"]["opposite_signs"] == "the two Moon signs are opposite each other"
     assert _LABELS["hard_veto"] == "Ruled Out By Rajju Or Vedha"

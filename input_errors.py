@@ -14,9 +14,12 @@ from fastmcp.exceptions import ValidationError as BadArguments
 from fastmcp.server.middleware import Middleware
 from pydantic import ValidationError
 
+from models import BY_BIRTH, BY_NAKSHATRA, BirthData, NakshatraPerson
+
 _FORMATS = {
     "date": "a date as YYYY-MM-DD, for example 1994-08-14",
     "time": "a 24-hour time as HH:MM, for example 06:20",
+    "nakshatra_pada": "the quarter of the nakshatra, 1 to 4",
 }
 _LIMITS = {
     "less_than_equal": ("le", "at most"),
@@ -31,6 +34,8 @@ def _expected(name: str) -> str | None:
 
 
 def _line(error: dict[str, Any], inputs: list[str]) -> str:
+    if error.get("type") == "both_ways":
+        return str(error["msg"])
     where = ".".join(str(part) for part in error.get("loc", ())) or "input"
     name = where.rsplit(".", 1)[-1]
     kind = str(error.get("type", ""))
@@ -55,9 +60,34 @@ def _line(error: dict[str, Any], inputs: list[str]) -> str:
     return f"{where}: {message}."
 
 
+_EITHER_OR = (
+    "{person}: give the birth details (date, time, lat, lon, timezone) or nakshatra and nakshatra_pada, not both. "
+    "Use the nakshatra when the birth time is not known."
+)
+
+
+def _by_person(errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The errors without the name of the way a person was given; a person given both ways has one error."""
+    both = {
+        error["loc"][0] for error in errors
+        if len(error["loc"]) == 3 and error["loc"][1] in (BY_BIRTH, BY_NAKSHATRA) and error["type"] == "extra_forbidden"
+        and (error["loc"][1] == BY_BIRTH) == (error["loc"][2] in NakshatraPerson.model_fields)
+        and error["loc"][2] in (*BirthData.model_fields, *NakshatraPerson.model_fields)
+    }
+    out = [{"type": "both_ways", "loc": (), "msg": _EITHER_OR.format(person=person)} for person in sorted(both)]
+    for error in errors:
+        where = error["loc"]
+        if len(where) > 1 and where[1] in (BY_BIRTH, BY_NAKSHATRA):
+            if where[0] in both:
+                continue
+            error = {**error, "loc": (where[0], *where[2:])}
+        out.append(error)
+    return out
+
+
 def input_error_text(exc: ValidationError, inputs: list[str]) -> str:
     """The whole report, one line per input."""
-    errors = exc.errors(include_url=False)
+    errors = _by_person(exc.errors(include_url=False))
     return "The tool did not run, because its input needs a fix.\n" + "\n".join(
         f"- {_line(error, inputs)}" for error in errors
     )
