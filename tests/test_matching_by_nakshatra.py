@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -49,6 +50,8 @@ async def test_one_person_or_both_can_be_given_by_nakshatra(monkeypatch, tool):
     ({"nakshatra": "Rohini", "nakshatra_pada": 5}, "person2.nakshatra_pada: '5' is out of range; it must be at most 4.", "date"),
     ({"date": "1985-11-12"}, "person2.lat is missing.", "nakshatra"),
     ({}, "person2.date is missing", "nakshatra"),
+    ({**BIRTH, "date": None, "nakshatra": None, "nakshatra_pada": None}, "- person2.date is empty: it takes a date as YYYY-MM-DD", "nakshatra"),
+    ({**{k: v for k, v in BIRTH.items() if k != "date"}, "nakshatra": None, "nakshatra_pada": None}, "- person2.date is missing", "nakshatra"),
     ({**BIRTH, **STAR}, "- person2: give the birth details (date, time, lat, lon, timezone, ayanamsa) or nakshatra and nakshatra_pada, not both.", "is not an input"),
     ({**STAR, "ayanamsa": "lahiri"}, "timezone, ayanamsa) or nakshatra and nakshatra_pada, not both.", "is not an input"),
     ("Rohini 3", "- person2: give named fields: date, time, lat, lon, timezone or nakshatra and nakshatra_pada.", "BirthData"),
@@ -77,6 +80,26 @@ async def test_the_way_that_is_not_used_may_be_sent_empty(monkeypatch, person, s
 async def test_a_text_as_a_person_is_answered_in_plain_words_where_only_birth_details_work(monkeypatch):
     text, calls = await _call(monkeypatch, "asterwise_get_papasamyam", {"person1": BIRTH, "person2": "Rohini 3"})
     assert calls == [] and "- person2: give named fields: date, time, lat, lon, timezone." in text and "BirthData" not in text
+
+
+@pytest.mark.asyncio
+async def test_a_text_in_place_of_named_fields_is_told_every_field_that_the_tool_needs(monkeypatch):
+    """Followed to the letter, the message leads to a call that runs: no needed field is left out, none is invented."""
+    checked = set()
+    for tool in await server.mcp.list_tools():
+        defs = tool.parameters.get("$defs", {})
+        for name, prop in tool.parameters["properties"].items():
+            ways = [defs[p["$ref"].rsplit("/", 1)[-1]] if "$ref" in p else p for p in (prop, *prop.get("anyOf", ()))]
+            ways = [w for w in ways if w.get("properties")]
+            if not ways:
+                continue
+            text, calls = await _call(monkeypatch, tool.name, {name: "January 2027, Delhi"})
+            line = next(x for x in text.splitlines() if x.startswith(f"- {name}: "))
+            named = re.findall(r"[a-z_]+", line.split("give named fields: ")[1].replace(" or ", ", ").replace(" and ", ", "))
+            assert calls == [] and not set(named) - {f for w in ways for f in w["properties"]}, (tool.name, line)
+            assert all(set(w.get("required", ())) <= set(named) for w in ways), (tool.name, line)
+            checked.add(name)
+    assert {"calendar", "prashna", "person1", "person2"} <= checked, checked
 
 
 @pytest.mark.parametrize("level", [{"word": "Good"}, ["Good"], 7])

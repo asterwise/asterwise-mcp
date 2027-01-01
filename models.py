@@ -159,7 +159,9 @@ def _way(person: Any) -> str:
     """Which way a person was given, so that an error names only that way's fields."""
     if isinstance(person, NakshatraPerson):
         return BY_NAKSHATRA
-    if isinstance(person, dict) and person.get("date") is None and ("nakshatra" in person or "nakshatra_pada" in person):
+    if isinstance(person, dict) and person.get("date") is None and any(
+        person.get(k) is not None for k in ("nakshatra", "nakshatra_pada")
+    ):
         return BY_NAKSHATRA
     return BY_BIRTH
 

@@ -111,7 +111,8 @@ def test_a_reading_without_a_birth_time_says_so_before_the_rising_sign():
     md = _natal_table_md(answer)
     assert md.startswith("## Natal chart\n\nThis chart is drawn for sunrise.\n\nRising sign: Karka (Cancer)") and md.count("drawn for sunrise") == 1
     answer["data"] |= {"birth_time_provided": True, "interpretation_note": "Another note."}
-    assert "Another note." in _natal_table_md(answer)
+    md = _natal_table_md(answer)
+    assert "Another note." in md and not md.startswith("## Natal chart\n\nAnother note.")
 
 
 @pytest.mark.parametrize("ruled", [None, [], [{"lord_house": 1, "brand_new": "Read this."}], [{"text": "Read this."}], "Read this."])
