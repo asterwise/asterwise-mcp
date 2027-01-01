@@ -7,7 +7,7 @@ from datetime import date, datetime, timedelta
 from enum import Enum
 from typing import Annotated, Any, Union
 
-from pydantic import BaseModel, ConfigDict, Discriminator, Field, Tag, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Discriminator, Field, Tag, field_validator
 
 
 _DATE_SHAPE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -164,6 +164,14 @@ def _way(person: Any) -> str:
     return BY_BIRTH
 
 
+def _without_empty_way(person: Any) -> Any:
+    """An app may send every field and leave the unused way empty: ``{"nakshatra": "Rohini", ..., "date": null}``."""
+    if not isinstance(person, dict):
+        return person
+    own, other = (NakshatraPerson, BirthData) if _way(person) == BY_NAKSHATRA else (BirthData, NakshatraPerson)
+    return {k: v for k, v in person.items() if v is not None or k in own.model_fields or k not in other.model_fields}
+
+
 def _any_of(schema: dict[str, Any]) -> None:
     """``oneOf`` as ``anyOf``: the word that every app which calls tools reads."""
     schema["anyOf"] = schema.pop("oneOf")
@@ -172,6 +180,7 @@ def _any_of(schema: dict[str, Any]) -> None:
 MatchPerson = Annotated[
     Union[Annotated[BirthData, Tag(BY_BIRTH)], Annotated[NakshatraPerson, Tag(BY_NAKSHATRA)]],
     Discriminator(_way),
+    BeforeValidator(_without_empty_way),
     Field(
         description="Birth details, or nakshatra and pada when the birth time is not known.",
         json_schema_extra=_any_of,

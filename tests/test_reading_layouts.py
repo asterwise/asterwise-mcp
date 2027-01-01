@@ -46,6 +46,32 @@ def test_a_new_or_odd_field_of_a_transit_is_still_shown():
         assert text in md
 
 
+def test_what_the_api_says_beside_the_transits_is_shown():
+    md = gochar_md({**GOCHAR, "message": "Calculated with a fallback.", "notice": "Read this first."})
+    assert "Calculated with a fallback." in md and "Read this first." in md and md.index("Read this first.") < md.index("### Planet by planet")
+
+
+def test_a_second_verdict_is_told_for_every_planet_or_for_none():
+    """A dash beside one planet would read as "not known"."""
+    answer = copy.deepcopy(GOCHAR)  # Mars: favorable, and unfavorable by the house alone
+    answer["data"]["transits"][2] |= {"quality": "favorable", "house_rule_quality": "favorable"}
+    md = gochar_md(answer)
+    head = next(line for line in md.splitlines() if line.startswith("|") and "Verdict By House Alone" in line)
+    column = [cell.strip() for cell in head.split("|")].index("Verdict By House Alone")
+    rows = [line.split("|")[column].strip() for line in md.splitlines() if re.match(r"\| (Sun|Mars|Venus) \|", line)]
+    assert rows == ["unfavorable", "unfavorable", "favorable"]
+    answer["data"]["transits"][1]["house_rule_quality"] = "favorable"
+    assert "Verdict By House Alone" not in gochar_md(answer)
+
+
+@pytest.mark.parametrize("alone", [True, None, ["odd"], {"a": "odd"}, "odd"])
+def test_the_verdict_from_the_moon_is_shown_when_it_differs(alone):
+    assert "Favorable From Moon" not in gochar_md(GOCHAR)
+    answer = copy.deepcopy(GOCHAR)
+    answer["data"]["transits"][0]["is_favorable_from_moon"] = alone  # the Sun's quality is unfavorable
+    assert ("Favorable From Moon" in gochar_md(answer)) is (alone is not None)
+
+
 @pytest.mark.parametrize("change", [{"transits": None}, {"transits": [{"name": "Sun"}]}, {"transits": "none today"}, {"summary": None}])
 def test_an_answer_of_another_shape_is_shown_whole(change):
     answer = {"success": True, "data": {**GOCHAR["data"], **change, "other": "Kept."}}
@@ -77,6 +103,15 @@ def test_a_birth_chart_with_its_reading_starts_with_the_reading():
     order = [md.index(x) for x in ("### Planet by planet", "Facts Behind The Readings", "A generous heart.", "### The chart", "**Planets**")]
     assert order == sorted(order)
     assert all(text in md for text in ("daily work", "care for others", "challenging", "50"))
+
+
+def test_a_reading_without_a_birth_time_says_so_before_the_rising_sign():
+    answer = copy.deepcopy(NATAL)
+    answer["data"] |= {"birth_time_provided": False, "interpretation_note": "This chart is drawn for sunrise."}
+    md = _natal_table_md(answer)
+    assert md.startswith("## Natal chart\n\nThis chart is drawn for sunrise.\n\nRising sign: Karka (Cancer)") and md.count("drawn for sunrise") == 1
+    answer["data"] |= {"birth_time_provided": True, "interpretation_note": "Another note."}
+    assert "Another note." in _natal_table_md(answer)
 
 
 @pytest.mark.parametrize("ruled", [None, [], [{"lord_house": 1, "brand_new": "Read this."}], [{"text": "Read this."}], "Read this."])
@@ -111,6 +146,9 @@ def test_dashas_start_with_today_and_mark_it_in_the_list():
 
 
 def test_dashas_without_a_birth_time_or_an_outlook():
+    dated = {"periods": [_period("Rahu", "21/01/2012", "20/01/2030", "good")], "birth_time_provided": False,
+             "interpretation": {"current_mahadasha": {"planet": "Rahu", "start_date": "21/01/2012"}}}
+    assert "(running now)" not in _dasha_tree_md({"data": dated}) and "running now" in _dasha_tree_md({"data": {**dated, "birth_time_provided": True}})
     md = _dasha_tree_md({"data": {"periods": [_period("Rahu", "21/01/2012", "20/01/2030")], "interpretation": None, "birth_time_provided": False}})
     assert md.startswith("## Vimshottari Dasha\n\n**No birth time was given**, so the Moon at sunrise was used.")
     assert "- **Rahu** — 2012-01-21 → 2030-01-20\n" in md and "outlook" not in md and "None" not in md

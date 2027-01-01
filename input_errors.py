@@ -47,6 +47,9 @@ def _line(error: dict[str, Any], inputs: list[str]) -> str:
     if kind in ("unexpected_keyword_argument", "extra_forbidden"):
         known = f" Its inputs are: {', '.join(inputs)}." if inputs and "." not in where else ""
         return f"{where} is not an input of this tool.{known}"
+    if kind in _NO_FIELDS:
+        either = " or nakshatra and nakshatra_pada" if error.get("either") else ""
+        return f"{where}: give named fields: {_BIRTH_FIELDS}{either}."
     shown = f"'{given}'" if isinstance(given, (str, int, float)) and len(str(given)) <= 60 else "the value"
     if kind == "string_pattern_mismatch":
         expected = _expected(name)
@@ -60,8 +63,10 @@ def _line(error: dict[str, Any], inputs: list[str]) -> str:
     return f"{where}: {message}."
 
 
+_BIRTH_FIELDS = "date, time, lat, lon, timezone"
+_NO_FIELDS = ("model_type", "model_attributes_type", "dict_type")  # a text or a list where named fields are needed
 _EITHER_OR = (
-    "{person}: give the birth details (date, time, lat, lon, timezone) or nakshatra and nakshatra_pada, not both. "
+    "{person}: give the birth details (" + _BIRTH_FIELDS + ", ayanamsa) or nakshatra and nakshatra_pada, not both. "
     "Use the nakshatra when the birth time is not known."
 )
 
@@ -80,7 +85,7 @@ def _by_person(errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if len(where) > 1 and where[1] in (BY_BIRTH, BY_NAKSHATRA):
             if where[0] in both:
                 continue
-            error = {**error, "loc": (where[0], *where[2:])}
+            error = {**error, "loc": (where[0], *where[2:]), "either": True}
         out.append(error)
     return out
 

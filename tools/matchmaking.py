@@ -106,6 +106,8 @@ _TIME_FLAGS = ("birth_time_provided", "person1_birth_time_provided", "person2_bi
 
 def _how_given(person1: Any, person2: Any, *, mangal: bool = False) -> list[str]:
     """One line for each person whose birth time is not known: what the result then rests on."""
+    # Mangal dosha needs both charts: with one person given by nakshatra it is not checked at all.
+    mangal = mangal and not any(isinstance(person, NakshatraPerson) for person in (person1, person2))
     lines = []
     for who, person in (("Person 1", person1), ("Person 2", person2)):
         if isinstance(person, NakshatraPerson):
@@ -135,10 +137,12 @@ def _count_md(title: str, label: str, count: str, out_of: str) -> Any:
         top: list[str] = []
         if answer.get(count) is not None and answer.get(out_of) is not None:
             level = answer.get("compatibility_level")
-            top.append(f"- **{label}**: {cut(answer[count])} of {cut(answer[out_of])}{f' ({level})' if isinstance(level, str) and level else ''}")
+            level = level if isinstance(level, str) else ""
+            top.append(f"- **{label}**: {cut(answer[count])} of {cut(answer[out_of])}{f' ({level})' if level else ''}")
             if answer.get("hard_veto") is True:
                 top.append("- **Ruled out by Rajju or Vedha**: yes, whatever the count")
-            answer = {k: v for k, v in answer.items() if k not in (count, out_of, "compatibility_level", "compatibility_level_id")}
+            told = (count, out_of, *(("compatibility_level", "compatibility_level_id") if level else ()))
+            answer = {k: v for k, v in answer.items() if k not in told}
             data = {**data, "data": answer} if isinstance(data.get("data"), dict) else answer
         body = structured_markdown("All details", _in_words(without_ids_and_nulls(_without_time_flags(data))), labels=_LABELS)
         return "\n".join([f"## {title}", "", *top, *given, *([""] if top or given else []), body])

@@ -63,6 +63,11 @@ def _heading(planet: _Row, outlook: str, *more: str) -> str:
     return ", ".join([f"**{name}: {outlook}**" if outlook else f"**{name}**", *filter(None, more)])
 
 
+def _same_verdict(row: dict[str, Any]) -> bool:
+    alone = row.get("is_favorable_from_moon")
+    return alone is None or isinstance(alone, bool) and row.get("quality") == ("favorable" if alone else "unfavorable")
+
+
 def gochar_md(payload: dict[str, Any]) -> str:
     """Markdown for the answer of ``/v1/astro/gochar``."""
     data = payload["data"] if isinstance(payload.get("data"), dict) else payload
@@ -74,11 +79,18 @@ def gochar_md(payload: dict[str, Any]) -> str:
     lines = [f"## Gochar (transits){f' on {day}' if day else ''}", ""]
     if overview := _text(summary.get("overview")):
         lines += [overview, ""]
+    beside = {} if data is payload else {k: v for k, v in payload.items() if k != "data" and (k, v) not in (("success", True), ("message", "success"))}
     above = {k: v for k, v in data.items() if k not in ("transits", "summary", "target_date") and not (k == "birth_time_provided" and v is True)}
-    lines.append(readable({**above, **{k: v for k, v in summary.items() if k != "overview"}}))
+    lines.append(readable({**beside, **above, **{k: v for k, v in summary.items() if k != "overview"}}))
     lines += ["", "### Planet by planet"]
     if any(p.row.get("transit_outlook") for p in planets):
         lines += ["", "The word after each planet is its outlook for this chart: good, mixed, or effort (it asks for patience)."]
+    # Another verdict of the same kind is a column only when it differs for some planet: then it is told for every planet.
+    same_for_all = set()
+    if all(p.row.get("house_rule_quality") == p.row.get("quality") for p in planets):
+        same_for_all.add("house_rule_quality")
+    if all(_same_verdict(p.row) for p in planets):
+        same_for_all.add("is_favorable_from_moon")
     for p in planets:
         until, back = p.take("sign_until"), p.take("sign_returns_on")
         lines += [
@@ -91,9 +103,7 @@ def gochar_md(payload: dict[str, Any]) -> str:
             *p.line("What decides the verdict", "favorable_reason"),
         ]
         row = p.row
-        p.told |= {k for k, twin in (("house_rule_themes", "themes"), ("house_rule_quality", "quality")) if row.get(k) == row.get(twin)}
-        if row.get("quality") == {True: "favorable", False: "unfavorable"}.get(row.get("is_favorable_from_moon")):
-            p.told.add("is_favorable_from_moon")
+        p.told |= same_for_all | ({"house_rule_themes"} if row.get("house_rule_themes") == row.get("themes") else set())
     lines += ["", readable({"positions_and_rules": [p.rest() for p in planets]}, _TRANSIT_LABELS)]
     return "\n".join(lines)
 
@@ -143,9 +153,11 @@ def natal_reading_md(data: dict[str, Any]) -> str | None:
     texts = ("ascendant_sign_interpretation", "moon_sign_interpretation", "moon_nakshatra_interpretation")
     names = {"ascendant_sign": "Rising sign", "moon_sign": "Moon sign", "moon_nakshatra": "Moon nakshatra"}
     short = [f"{label}: {_with_english(k, answer[k], answer)}" for k, label in names.items() if isinstance(answer.get(k), str)]
-    chart = {k: v for k, v in answer.items() if k not in (*texts, "interpretation")}
+    # Without a birth time the houses and the rising sign are those of another hour: said first.
+    note = _text(answer.get("interpretation_note")) if answer.get("birth_time_provided") is False else ""
+    chart = {k: v for k, v in answer.items() if k not in (*texts, "interpretation") and not (note and k == "interpretation_note")}
     reading = {k: answer[k] for k in texts if answer.get(k)}
-    parts = ["## Natal chart", "; ".join(short), planet_readings_md(answer["interpretation"])]
+    parts = ["## Natal chart", note, "; ".join(short), planet_readings_md(answer["interpretation"])]
     if reading:
         parts += ["### Rising sign, Moon sign and nakshatra", readable(reading, {k: label_for(k.removesuffix("_interpretation")) for k in texts})]
     parts += ["### The chart", readable({**data, "data": chart} if answer is not data else chart)]

@@ -192,6 +192,8 @@ def _dasha_tree_md(data: dict[str, Any]) -> str:
     # What most people ask about comes first: the periods of today, in full.
     interp = data.get("interpretation")
     current = [interp.get(k) for k in ("current_mahadasha", "current_antardasha")] if isinstance(interp, dict) else []
+    # Without a birth time the dates are too rough to say which period runs today.
+    current = [] if data.get("birth_time_provided") is False else current
     running = tuple((c.get("planet"), c.get("start_date")) if isinstance(c, dict) else None for c in current)
     if interp and isinstance(interp, dict):
         lines += [structured_markdown("Current periods", interp), ""]

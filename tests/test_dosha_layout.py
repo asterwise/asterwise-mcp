@@ -538,6 +538,9 @@ def test_not_canceled_needs_the_lagna_from_every_point():
 def test_each_point_names_its_own_reason():
     rows = [{"ref": "Lagna", "ref_id": "ascendant", "mars_house": 3, "severity": "high", "cancelled": True, "cancelled_by": ["House-specific sign exception (#79 cond 4)"]},
             {"ref": "Moon", "ref_id": "moon", "mars_house": 4, "severity": "lower", "cancelled": False, "cancelled_by": []}]
+    # The only cancellation, and the dosha stands: it belongs to the Lagna's line, not to the whole dosha.
+    alone = _mangal(rows, cancellations=["House-specific sign exception (#79 cond 4)"])
+    assert "severity high; canceled by: Mars is in a sign that is an exception" in alone and "- Canceled by" not in alone
     md = _mangal(rows, cancellations=["House-specific sign exception (#79 cond 4)", "Venus aspects or conjoins Mars"])
     assert "From the Lagna: Mars in the 3rd house; severity high; canceled by: Mars is in a sign that is an exception" in md
     assert "From the Moon: Mars in the 4th house; severity lower; not canceled" in md

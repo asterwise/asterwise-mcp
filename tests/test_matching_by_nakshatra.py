@@ -23,7 +23,8 @@ ANSWERS = Path(__file__).parent / "fixtures" / "api_answers"
 
 async def _call(monkeypatch, tool: str, arguments: dict) -> tuple[str, list]:
     monkeypatch.setenv("ASTERWISE_API_KEY", "aw_test_key")
-    answer = json.loads((ANSWERS / f"{tool}.json").read_text(encoding="utf-8"))
+    recorded = ANSWERS / f"{tool}.json"
+    answer = json.loads(recorded.read_text(encoding="utf-8")) if recorded.exists() else {}
     api = MagicMock(post=AsyncMock(return_value=answer))
     with patch("tools.matchmaking.get_client", return_value=api):
         async with Client(server.mcp) as client:
@@ -48,7 +49,10 @@ async def test_one_person_or_both_can_be_given_by_nakshatra(monkeypatch, tool):
     ({"nakshatra": "Rohini", "nakshatra_pada": 5}, "person2.nakshatra_pada: '5' is out of range; it must be at most 4.", "date"),
     ({"date": "1985-11-12"}, "person2.lat is missing.", "nakshatra"),
     ({}, "person2.date is missing", "nakshatra"),
-    ({**BIRTH, **STAR}, "- person2: give the birth details (date, time, lat, lon, timezone) or nakshatra and nakshatra_pada, not both.", "is not an input"),
+    ({**BIRTH, **STAR}, "- person2: give the birth details (date, time, lat, lon, timezone, ayanamsa) or nakshatra and nakshatra_pada, not both.", "is not an input"),
+    ({**STAR, "ayanamsa": "lahiri"}, "timezone, ayanamsa) or nakshatra and nakshatra_pada, not both.", "is not an input"),
+    ("Rohini 3", "- person2: give named fields: date, time, lat, lon, timezone or nakshatra and nakshatra_pada.", "BirthData"),
+    (["Rohini", 3], "- person2: give named fields: date, time, lat, lon, timezone or nakshatra and nakshatra_pada.", "BirthData"),
     ({"date": "1985-11-12", **STAR}, "- person2: give the birth details", "is missing"),
     ({**STAR, "timezone": "Asia/Kolkata"}, "- person2: give the birth details", "is not an input"),
     ({**BIRTH, "city": "Mumbai"}, "person2.city is not an input of this tool.", "not both"),
@@ -57,6 +61,28 @@ async def test_an_error_names_what_to_change(monkeypatch, person, says, never):
     text, calls = await _call(monkeypatch, TOOLS[0], {"person1": BIRTH, "person2": person})
     assert calls == [] and says in text and never not in text
     assert "birth_details" not in text and "by_nakshatra" not in text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("person", "sent"), [
+    ({**STAR, "date": None, "time": None, "lat": None, "lon": None, "timezone": None, "ayanamsa": None}, {"name": "Chart", **STAR}),
+    ({**BIRTH, "nakshatra": None, "nakshatra_pada": None}, None),
+])
+async def test_the_way_that_is_not_used_may_be_sent_empty(monkeypatch, person, sent):
+    text, (body,) = await _call(monkeypatch, TOOLS[0], {"person1": BIRTH, "person2": person})
+    assert body["person2"] == (sent or body["person1"]) and "not both" not in text
+
+
+@pytest.mark.asyncio
+async def test_a_text_as_a_person_is_answered_in_plain_words_where_only_birth_details_work(monkeypatch):
+    text, calls = await _call(monkeypatch, "asterwise_get_papasamyam", {"person1": BIRTH, "person2": "Rohini 3"})
+    assert calls == [] and "- person2: give named fields: date, time, lat, lon, timezone." in text and "BirthData" not in text
+
+
+@pytest.mark.parametrize("level", [{"word": "Good"}, ["Good"], 7])
+def test_a_level_in_another_shape_is_still_shown(level):
+    shown = _porutham_md({"data": {"total_passed": 7, "total_poruthams": 10, "compatibility_level": level}}, [])
+    assert "- **Passed**: 7 of 10\n" in shown and "Compatibility Level" in shown and str(7 if level == 7 else "Good") in shown
 
 
 def test_long_names_of_the_place_still_reach_the_person():
@@ -79,7 +105,8 @@ async def test_the_choice_is_listed_as_any_of():
 def test_a_person_without_a_birth_time_is_named_near_the_score():
     no_time = BirthData(date="1985-11-12", lat=19.07, lon=72.87)
     lines = _how_given(NakshatraPerson(**STAR), no_time, mangal=True)
-    assert len(lines) == 2 and "the points and the Manglik result can change with it" in lines[1]
+    assert len(lines) == 2 and "and the result can change with it" in lines[1]  # Mangal dosha is not checked beside a nakshatra
+    assert "the points and the Manglik result can change with it" in _how_given(BirthData(**BIRTH), no_time, mangal=True)[0]
     assert _how_given(BirthData(**BIRTH), BirthData(**BIRTH)) == []
     md = _ashtakoota_md({"data": {"total_score": 20, "birth_time_provided": False, "person1_birth_time_provided": True}}, lines)
     assert md.startswith("## Ashtakoota (Guna Milan)\n\n- **Score**: 20 of 36\n- **Person 1**: given by nakshatra") and "Birth Time Provided" not in md
