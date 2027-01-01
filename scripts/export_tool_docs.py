@@ -221,7 +221,7 @@ def render_index(tools: list[dict]) -> str:
     for t in sorted(tools, key=lambda t: t["name"]):
         groups[index_group(t["name"])].append(t)
     description = (
-        f"All {len(tools)} Asterwise MCP tools for Claude, Cursor and any MCP client, grouped by "
+        f"All {len(tools)} Asterwise MCP tools for Claude, ChatGPT, Grok Build and any MCP app, grouped by "
         "domain: Vedic and Western astrology, numerology, tarot, crystals and dreams."
     )
     assert len(description) <= 160, len(description)
