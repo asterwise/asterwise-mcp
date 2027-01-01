@@ -4,19 +4,11 @@
   "title": "Asterwise",
   "description": "Vedic and Western astrology for AI agents: charts, dasha, matchmaking, panchanga, numerology, tarot.",
   "websiteUrl": "https://asterwise.com/?utm_source=mcp-registry&utm_medium=listing&utm_campaign=mcp-directory",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://mcp.asterwise.com/mcp",
-      "headers": [
-        {
-          "name": "Authorization",
-          "description": "Bearer <Asterwise API key or OAuth access token>. Get a free key at https://asterwise.com/dashboard.",
-          "isRequired": true,
-          "isSecret": true
-        }
-      ]
+      "url": "https://mcp.asterwise.com/mcp"
     }
   ],
   "repository": {

@@ -11,6 +11,7 @@ import mcp.types as mcp_types
 from pydantic import Field
 
 from client import get_client, safe_segment
+from reading_layout import gochar_md
 from models import BirthData, HoroscopePeriod, ResponseFormat, TimedBirthData
 from runtime import (
     compact_description,
@@ -119,7 +120,7 @@ def register(mcp: FastMCP) -> None:
             return format_tool_result(
                 data,
                 response_format,
-                lambda d: structured_markdown("Gochar (transits)", d),
+                gochar_md,
             )
     @mcp.tool(
         name="asterwise_get_transits",

@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 from datetime import date, datetime, timedelta
 from enum import Enum
-from typing import Any
+from typing import Annotated, Any, Union
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Discriminator, Field, Tag, field_validator
 
 
 _DATE_SHAPE = re.compile(r"\d{4}-\d{2}-\d{2}")
@@ -136,6 +136,58 @@ class BirthData(BaseModel):
         if self.time is not None:
             payload["time"] = self.time
         return payload
+
+
+class NakshatraPerson(BaseModel):
+    """A person known by nakshatra and pada, without birth details."""
+
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    nakshatra: str = Field(..., min_length=3, description="Janma nakshatra, e.g. 'Rohini'.")
+    nakshatra_pada: int = Field(..., ge=1, le=4, description="Its pada.")
+    person_name: str = Field(default="Chart", description="Name, used in labels only.")
+
+    def to_api_dict(self) -> dict[str, Any]:
+        return {"name": self.person_name, "nakshatra": self.nakshatra, "nakshatra_pada": self.nakshatra_pada}
+
+
+# The two ways to give a person, as they stand in an input error (input_errors.py takes them out again).
+BY_BIRTH, BY_NAKSHATRA = "birth_details", "by_nakshatra"
+
+
+def _way(person: Any) -> str:
+    """Which way a person was given, so that an error names only that way's fields."""
+    if isinstance(person, NakshatraPerson):
+        return BY_NAKSHATRA
+    if isinstance(person, dict) and person.get("date") is None and any(
+        person.get(k) is not None for k in ("nakshatra", "nakshatra_pada")
+    ):
+        return BY_NAKSHATRA
+    return BY_BIRTH
+
+
+def _without_empty_way(person: Any) -> Any:
+    """An app may send every field and leave the unused way empty: ``{"nakshatra": "Rohini", ..., "date": null}``."""
+    if not isinstance(person, dict):
+        return person
+    own, other = (NakshatraPerson, BirthData) if _way(person) == BY_NAKSHATRA else (BirthData, NakshatraPerson)
+    return {k: v for k, v in person.items() if v is not None or k in own.model_fields or k not in other.model_fields}
+
+
+def _any_of(schema: dict[str, Any]) -> None:
+    """``oneOf`` as ``anyOf``: the word that every app which calls tools reads."""
+    schema["anyOf"] = schema.pop("oneOf")
+
+
+MatchPerson = Annotated[
+    Union[Annotated[BirthData, Tag(BY_BIRTH)], Annotated[NakshatraPerson, Tag(BY_NAKSHATRA)]],
+    Discriminator(_way),
+    BeforeValidator(_without_empty_way),
+    Field(
+        description="Birth details, or nakshatra and pada when the birth time is not known.",
+        json_schema_extra=_any_of,
+    ),
+]
 
 
 class TimedBirthData(BirthData):

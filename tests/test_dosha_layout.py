@@ -293,12 +293,16 @@ def test_without_a_birth_time_nothing_that_rests_on_the_lagna_is_a_fact(name: st
             assert "What it means, if the real birth time confirms it:" in _part(md, key)
 
 
+_AT_SUNRISE = "Not present for the Moon at sunrise (the birth time is needed to be sure)"
+_PRESENT_AT_SUNRISE = "Present for the Moon at sunrise (the birth time is needed to be sure)"
+
+
 @pytest.mark.parametrize("key,details,present,group", [
-    ("kaal_sarp", {}, True, "Present"),  # by sign; the Lagna only names the type
+    ("kaal_sarp", {}, True, _PRESENT_AT_SUNRISE),  # by sign; the Lagna only names the type
     ("shani_dosha", {"affliction_conditions": ["Saturn in house 8"]}, True, "Not decided without the birth time"),
     ("shani_dosha", {"affliction_conditions": ["Saturn in house 8", "Saturn combust"]}, True, "Present"),
     ("papa_kartari", {"lagna": True, "chandra": False}, True, "Not decided without the birth time"),
-    ("papa_kartari", {"lagna": False, "chandra": True}, True, "Present"),
+    ("papa_kartari", {"lagna": False, "chandra": True}, True, _PRESENT_AT_SUNRISE),
     ("pitru_dosha", {}, True, "Not decided without the birth time"),
     ("gulika", {}, True, "Not decided without the birth time"),
     ("mangal_dosha", {"from_moon": True, "cancellations": ["Jupiter aspects or conjoins Mars"]}, False, "Formed, but canceled"),
@@ -316,22 +320,19 @@ def test_what_can_be_said_without_a_birth_time(key: str, details: dict[str, Any]
     assert _label(key) in _groups(md)[group]
 
 
-_AT_SUNRISE = "Not present for the Moon at sunrise (the birth time is needed to be sure)"
-
-
 @pytest.mark.parametrize("key,types,details,present,group,remark", [
-    ("grahan_dosha", ["Chandra Grahan (Rahu)"], {}, True, "Present", " (for the Moon at sunrise)"),
+    ("grahan_dosha", ["Chandra Grahan (Rahu)"], {}, True, _PRESENT_AT_SUNRISE, ""),
     ("grahan_dosha", ["Surya Grahan (Rahu)"], {}, True, "Present", ""),
     ("grahan_dosha", ["Surya Grahan (Rahu)", "Chandra Grahan (Rahu)"], {}, True, "Present", ""),
     ("grahan_dosha", [], {}, False, _AT_SUNRISE, ""),
-    ("gandmool_dosha", [], {}, True, "Present", " (for the Moon at sunrise)"),
+    ("gandmool_dosha", [], {}, True, _PRESENT_AT_SUNRISE, ""),
     ("gandmool_dosha", [], {}, False, _AT_SUNRISE, ""),
-    ("kaal_sarp", ["Anant"], {}, True, "Present", " (for the Moon at sunrise; its type needs the birth time)"),
+    ("kaal_sarp", ["Anant"], {}, True, _PRESENT_AT_SUNRISE, " (its type needs the birth time)"),
     ("kaal_sarp", [], {}, False, _AT_SUNRISE, ""),
-    ("kaal_amrit", [], {}, True, "Present", " (for the Moon at sunrise; the mirror of Kaal Sarp, not a dosha)"),
+    ("kaal_amrit", [], {}, True, _PRESENT_AT_SUNRISE, " (the mirror of Kaal Sarp, not a dosha)"),
     ("kaal_amrit", [], {}, False, _AT_SUNRISE, ""),
     ("kemadruma_dosha", [], {"formed": False}, False, _AT_SUNRISE, ""),
-    ("papa_kartari", [], {"chandra": True}, True, "Present", " (for the Moon at sunrise)"),
+    ("papa_kartari", [], {"chandra": True}, True, _PRESENT_AT_SUNRISE, ""),
     ("shrapit_dosha", [], {}, False, "Not present", ""),
     ("shrapit_dosha", [], {}, True, "Present", ""),
     ("guru_chandal", [], {}, False, "Not present", ""),
@@ -347,6 +348,7 @@ def test_the_lists_at_the_top_say_what_rests_on_the_moon(key, types, details, pr
     block = {"present": present, "types": types, "details": details, "needs_birth_time": needs}
     groups = _groups(doshas_md({"data": {"doshas": {key: block}, "birth_time_provided": False}}))
     assert groups[group] == _label(key) + remark
+    assert groups["Present"] == (_label(key) if group == "Present" else "none for certain")
     with_time = _groups(doshas_md({"data": {"doshas": {key: {**block, "needs_birth_time": False}}, "birth_time_provided": True}}))
     assert _AT_SUNRISE not in with_time and "sunrise" not in str(with_time)
 
@@ -506,7 +508,8 @@ def test_a_dosha_from_the_moon_says_so_without_a_birth_time(key: str, block: dic
     for given in (False, True):
         block = {**block, "present": True, "needs_birth_time": block.get("needs_birth_time", False) and not given}
         md = doshas_md({"data": {"doshas": {key: block}, "birth_time_provided": given}})
-        assert ("(for the Moon at sunrise)" in _groups(md)["Present"]) is (said and not given)
+        assert (_PRESENT_AT_SUNRISE in _groups(md)) is (said and not given)
+        assert (_label(key) in _groups(md)["Present"]) is not (said and not given)
 
 
 def test_gandmool_and_kaal_sarp_rest_on_the_moon():
@@ -535,6 +538,9 @@ def test_not_canceled_needs_the_lagna_from_every_point():
 def test_each_point_names_its_own_reason():
     rows = [{"ref": "Lagna", "ref_id": "ascendant", "mars_house": 3, "severity": "high", "cancelled": True, "cancelled_by": ["House-specific sign exception (#79 cond 4)"]},
             {"ref": "Moon", "ref_id": "moon", "mars_house": 4, "severity": "lower", "cancelled": False, "cancelled_by": []}]
+    # The only cancellation, and the dosha stands: it belongs to the Lagna's line, not to the whole dosha.
+    alone = _mangal(rows, cancellations=["House-specific sign exception (#79 cond 4)"])
+    assert "severity high; canceled by: Mars is in a sign that is an exception" in alone and "- Canceled by" not in alone
     md = _mangal(rows, cancellations=["House-specific sign exception (#79 cond 4)", "Venus aspects or conjoins Mars"])
     assert "From the Lagna: Mars in the 3rd house; severity high; canceled by: Mars is in a sign that is an exception" in md
     assert "From the Moon: Mars in the 4th house; severity lower; not canceled" in md
@@ -580,7 +586,7 @@ def test_an_answer_without_the_vedha_block_is_shown(monkeypatch):
     for more in (None, {}, {"vedha": None}, {"vedha": {"boy_nakshatra": None, "girl_nakshatra": 40}}):
         answer = _answer("asterwise_get_dashakoot")
         answer["data"]["supplementary"] = more
-        assert "**Total Score**" in _call(monkeypatch, "asterwise_get_dashakoot", answer, {"person1": BIRTH, "person2": BIRTH})
+        assert "- **Score**: 8 of 10 (Excellent)\n" in _call(monkeypatch, "asterwise_get_dashakoot", answer, {"person1": BIRTH, "person2": BIRTH})
 
 
 @pytest.mark.parametrize("name", FILES)
@@ -717,7 +723,7 @@ def test_a_new_value_of_a_dosha_from_the_moon_is_marked(details):
     lines = _part(doshas_md(answer), "gandmool_dosha").split("\n\n")[0].split("\n")[1:]
     assert lines and all(line.endswith(MOON) for line in lines)
     new = {"present": True, "types": [], "details": {}, "needs_birth_time": False}
-    assert "**Present**: New Dosha (for the Moon at sunrise)" in doshas_md({"data": {"doshas": {"new_dosha": new}, "birth_time_provided": False}})
+    assert f"**Present**: none for certain\n- **{_PRESENT_AT_SUNRISE}**: New Dosha\n" in doshas_md({"data": {"doshas": {"new_dosha": new}, "birth_time_provided": False}})
 
 
 def test_every_nakshatra_number_has_its_name():

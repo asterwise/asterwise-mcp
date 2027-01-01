@@ -67,23 +67,32 @@ def _mdx_escape(text: str) -> str:
     return text.replace("{", "&#123;").replace("}", "&#125;").replace("<", "&lt;").replace(">", "&gt;")
 
 
+def _fields(shape: dict) -> tuple[str, str]:
+    """The required and the optional fields of an object, each as one list."""
+    needed = set(shape.get("required", []))
+    return tuple(", ".join(f"`{k}`" for k in shape["properties"] if (k in needed) is want) for want in (True, False))
+
+
 def schema_table(schema: dict) -> str:
     props = schema.get("properties", {})
     required = set(schema.get("required", []))
     rows = ["| Parameter | Type | Required | Description |", "|---|---|---|---|"]
     for name, p in props.items():
-        typ = p.get("type") or ("object" if "properties" in p else "/".join(b.get("type", "?") for b in p.get("anyOf", [])) or "?")
+        choices = p.get("anyOf", [])
+        typ = p.get("type") or ("object" if "properties" in p else "/".join(dict.fromkeys(b.get("type", "?") for b in choices)) or "?")
         if "enum" in p:
             typ = "enum: " + ", ".join(f"`{v}`" for v in p["enum"])
         desc = p.get("description", "")
-        if "properties" in p:
-            # Named lists, not a trailing "*": Markdown read `a`*, `b`* as emphasis.
-            inner_required = [k for k in p["properties"] if k in set(p.get("required", []))]
-            inner_optional = [k for k in p["properties"] if k not in inner_required]
-            for label, names in (("Required fields", inner_required), ("Optional fields", inner_optional)):
+        # Named lists, not a trailing "*": Markdown read `a`*, `b`* as emphasis.
+        shapes = [_fields(b) for b in [p, *choices] if "properties" in b]
+        if len(shapes) == 1:
+            for label, names in zip(("Required fields", "Optional fields"), shapes[0]):
                 if names:
-                    desc = f"{desc} {label}: " + ", ".join(f"`{k}`" for k in names) + "."
-            desc = desc.strip()
+                    desc = f"{desc} {label}: {names}."
+        elif shapes:  # birth details, or a nakshatra
+            ways = [needed + (f" (optional: {rest})" if rest else "") for needed, rest in shapes]
+            desc = f"{desc} Give either {', or '.join(ways)}."
+        desc = desc.strip()
         # One table row per parameter: a line break or pipe inside a cell
         # (multi-line model docstrings) would end the row and break the table.
         cell = " ".join(desc.split()).replace("|", "\\|")
@@ -221,7 +230,7 @@ def render_index(tools: list[dict]) -> str:
     for t in sorted(tools, key=lambda t: t["name"]):
         groups[index_group(t["name"])].append(t)
     description = (
-        f"All {len(tools)} Asterwise MCP tools for Claude, Cursor and any MCP client, grouped by "
+        f"All {len(tools)} Asterwise MCP tools for Claude, ChatGPT, Grok Build and any MCP app, by "
         "domain: Vedic and Western astrology, numerology, tarot, crystals and dreams."
     )
     assert len(description) <= 160, len(description)

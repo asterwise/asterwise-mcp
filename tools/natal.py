@@ -11,6 +11,7 @@ from pydantic import Field
 import mcp.types as mcp_types
 
 from client import get_client, safe_segment
+from reading_layout import natal_reading_md
 from models import (
     BirthData,
     DivisionalChartType,
@@ -138,6 +139,8 @@ def _one_house_note(data: dict[str, Any]) -> dict[str, Any]:
 
 def _natal_table_md(data: dict[str, Any]) -> str:
     data = _one_house_note(data)
+    if reading := natal_reading_md(data):
+        return reading
     planets = data.get("planets") or data.get("positions")
     if planets is None and isinstance(data.get("chart"), dict):
         planets = data["chart"].get("planets")

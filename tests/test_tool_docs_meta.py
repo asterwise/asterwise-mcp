@@ -95,3 +95,20 @@ def test_no_input_tools_promise_no_input_errors(name):
 def test_single_day_tools_do_not_promise_range_errors(name):
     _, sections = exporter.split_sections(FULL_TOOL_DESCRIPTIONS[name])
     assert "range over 31 days" not in sections.get("ERROR CONTRACT", ""), name
+
+
+def test_a_choice_of_two_shapes_lists_the_fields_of_each():
+    table = exporter.schema_table({"required": ["person1"], "properties": {"person1": {"description": "Who.", "anyOf": [
+        {"type": "object", "required": ["date"], "properties": {"date": {}, "time": {}}},
+        {"type": "object", "required": ["nakshatra"], "properties": {"nakshatra": {}}},
+    ]}}})
+    assert table.splitlines()[-1] == (
+        "| `person1` | object | yes | Who. Give either `date` (optional: `time`), or `nakshatra`. |"
+    )
+
+
+def test_the_index_page_can_be_built():
+    import asyncio
+
+    page = exporter.render_index(asyncio.run(exporter.load_tools()))
+    assert "All 120 Asterwise MCP tools" in page

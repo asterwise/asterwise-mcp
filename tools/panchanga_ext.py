@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from enum import Enum
+import re
 from typing import Any
 
 from fastmcp import Context, FastMCP
@@ -34,9 +35,22 @@ class FestivalCategory(str, Enum):
 TAMIL_MARKDOWN_LABELS = {"yamagandam": "Yamagandam (in Tamil: Emagandam)"}
 
 
-def _no_place(query: str, country: str | None) -> dict[str, Any]:
+# The API's answer for "Texas" ends with one of its cities: "..., for example 'Houston, Texas'."
+_A_CITY_OF_IT = re.compile(r"names a whole state, province or country\b.*?for example '(.+?)'\.", re.S)
+
+
+def _no_place(query: str, country: str | None, reason: str = "") -> dict[str, Any]:
     """A place search without a match, in the shape of any other place search."""
     narrower = f", or search without the country '{country}'" if country else ""
+    tip = (
+        f"No place found for '{query}'. Check the spelling, add the state or country{narrower}, "
+        "or ask for the nearest larger town. Do not guess the coordinates."
+    )
+    if city := _A_CITY_OF_IT.search(reason):
+        tip = (
+            f"'{query}' is a whole state, province or country, not a city or town. Ask for the city or town and search "
+            f"again, for example '{city.group(1)}'. Do not guess the coordinates."
+        )
     return {
         "success": True,
         "message": "success",
@@ -45,10 +59,7 @@ def _no_place(query: str, country: str | None) -> dict[str, Any]:
             "count": 0,
             "ambiguous": False,
             "results": [],
-            "tip": (
-                f"No place found for '{query}'. Check the spelling, add the state or country{narrower}, "
-                "or ask for the nearest larger town. Do not guess the coordinates."
-            ),
+            "tip": tip,
         },
     }
 
@@ -176,7 +187,7 @@ def register(mcp: FastMCP) -> None:
             except AsterwiseAPIError as exc:
                 if exc.error_code != "city_not_found":
                     raise
-                data = _no_place(query, country)  # the search worked; it has no match
+                data = _no_place(query, country, str(exc))  # the search worked; it has no match
             return format_tool_result(
                 data,
                 response_format,

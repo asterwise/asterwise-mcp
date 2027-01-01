@@ -1,6 +1,6 @@
 {
   "name": "asterwise",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Vedic and Western astrology, numerology, tarot, crystals and dream symbols: 120 read-only tools from the Asterwise API.",
   "mcpServers": {
     "asterwise": {

@@ -22,14 +22,14 @@ _FORMAT = "response_format"
 
 
 def _object_fields(schema: dict[str, Any], root: dict[str, Any]) -> dict[str, Any] | None:
-    """The fields of an object input, through a reference or an optional; None for any other input."""
+    """The fields of an object input, through a reference, an optional or a choice of objects; None for any other input."""
     if "$ref" in schema:
         name = str(schema["$ref"]).rsplit("/", 1)[-1]
         return _object_fields(root.get("$defs", {}).get(name, {}), root)
     for key in ("anyOf", "allOf"):
         found = [f for f in (_object_fields(s, root) for s in schema.get(key, [])) if f]
-        if len(found) == 1:
-            return found[0]
+        if found:
+            return {name: spec for fields in reversed(found) for name, spec in fields.items()}
     return schema.get("properties") or None
 
 
